@@ -1,0 +1,20 @@
+# data and outputs
+data/
+results/
+cache/
+*.npy
+*.npz
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_covercache/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# misc
+.DS_Store
+*.log

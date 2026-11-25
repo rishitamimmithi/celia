@@ -1,0 +1,17 @@
+# shared defaults; experiment configs override these
+data:
+  raw_dir: data/raw_zenodo
+  cache_dir: data/cache
+  cell_line: Huh7
+  conditions: [CTRL, NP25, NP100, STS]
+  markers: [Lyso, TMRM, ROS]
+window:
+  hist: 20
+  horizon: 3
+  gap: 0
+  censor: false
+split:
+  file: splits/split_v1.json
+  seed: 0
+  n_test_units: 54
+  val_frac: 0.2
