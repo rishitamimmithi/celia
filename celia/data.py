@@ -47,7 +47,14 @@ def make_unit_id(date: str, cond: str, n1: int, n2: int) -> str:
 
 
 def hours_to_frame(hours):
-    """Event time in hours -> 0-based (fractional) frame position."""
+    """Event time in hours -> 0-based (fractional) frame position.
+
+    The fitted time axis starts at 1/6 h for the first frame, so frame number (1-based) = hours * 6
+    and the 0-based position is hours * 6 - 1. An earlier version of this pipeline compared hours * 6
+    (1-based) against 0-based window ends; that put every event one frame late, so windows were
+    labelled positive for events up to one frame in the past. It gave 11,178 positives for the
+    unfiltered setting; the correct 0-based convention gives 11,047.
+    """
     return np.asarray(hours, dtype=float) * FRAMES_PER_HOUR - 1
 
 

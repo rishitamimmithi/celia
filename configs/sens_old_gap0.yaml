@@ -1,0 +1,7 @@
+# sensitivity: every non-finite event time treated as "no event", nothing excluded
+experiment: sens_old_gap0
+data:
+  label_policy: old
+window:
+  gap: 0
+  censor: true

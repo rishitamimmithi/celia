@@ -1,18 +1,24 @@
 # shared defaults; experiment configs override these
+experiment: base
 data:
   raw_dir: data/Data_Huh7
   cache_dir: data/cache
   cell_line: Huh7
-  label_policy: clean  # clean | old
-  conditions: [CTRL, NP25, NP100, STS]
-  markers: [Lyso, TMRM, ROS]
+  label_policy: clean   # clean | old
 window:
   hist: 20
   horizon: 3
   gap: 0
-  censor: false
+  censor: true
 split:
   file: splits/split_v1.json
-  seed: 0
-  n_test_units: 54
-  val_frac: 0.2
+train:
+  hidden: 64
+  lr: 0.001
+  batch_size: 1024
+  num_threads: 4          # CPU only; 4 was fastest on this laptop (2 P-cores)
+  neg_frac: 0.2           # share of training negatives resampled each epoch (all positives always used)
+  max_epochs: 20
+  patience: 3             # early stopping on validation PR-AUC
+  pretrain_epochs: 10     # next-frame MSE on training windows only
+  pretrain_max_windows: 300000   # random windows per pretraining epoch (cap for CPU runtime)

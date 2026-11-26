@@ -1,0 +1,6 @@
+experiment: E2_gap3
+data:
+  label_policy: clean
+window:
+  gap: 3
+  censor: true
