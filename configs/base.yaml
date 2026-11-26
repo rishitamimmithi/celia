@@ -1,8 +1,9 @@
 # shared defaults; experiment configs override these
 data:
-  raw_dir: data/raw_zenodo
+  raw_dir: data/Data_Huh7
   cache_dir: data/cache
   cell_line: Huh7
+  label_policy: clean  # clean | old
   conditions: [CTRL, NP25, NP100, STS]
   markers: [Lyso, TMRM, ROS]
 window:
