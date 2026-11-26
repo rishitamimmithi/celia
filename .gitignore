@@ -20,3 +20,4 @@ venv/
 # misc
 .DS_Store
 *.log
+results/main_table.csv

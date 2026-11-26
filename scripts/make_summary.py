@@ -62,6 +62,20 @@ def positives_by_convention(meta, hist=20, horizon=3):
     return pos(e), pos(e + 1)
 
 
+def count_windows(meta, hist=20, horizon=3, gap=0, censor=False):
+    """(windows, positives) from the event frames alone, same rules as celia.windows (no arrays built)."""
+    t = np.arange(hist - 1, 180 - gap - horizon)[None, :]
+    e = meta.event_frame.to_numpy()[:, None]
+    with np.errstate(invalid="ignore"):
+        pos = (t + gap < e) & (e <= t + gap + horizon)
+        keep = np.ones(pos.shape, dtype=bool)
+        if censor:
+            keep &= ~(e <= t)
+        if gap > 0:
+            keep &= ~((t < e) & (e <= t + gap))
+    return int(keep.sum()), int((pos & keep).sum())
+
+
 def verdict(a, b, name_a, name_b):
     """Compare two (mean, sd, n); 'comparable' when the gap is within the larger seed SD."""
     if a is None or b is None:
@@ -80,8 +94,8 @@ def main():
     meta = get_trajectories("old").meta
     split = load_split()
     w_main = make_windows(20, 3, 0, True, "clean")
-    w_old_nocens = make_windows(20, 3, 0, False, "old")
-    w_old_cens = make_windows(20, 3, 0, True, "old")
+    n_all, pos_all = count_windows(meta, censor=False)
+    n_oc, _ = count_windows(meta, censor=True)
     L = []
     add = L.append
 
@@ -144,11 +158,11 @@ def main():
         f"({int(tot.get('nan', 0)):,}) event times. From the authors' fitting code these mean \"no rising part\" "
         f"and \"detection failed\", not \"no event\". They are excluded under the clean policy; only "
         f"`+Inf` ({int(tot.get('pos_inf', 0)):,} cells) is a genuine no-event label.")
-    n_all, n_oc, n_main = len(w_old_nocens), len(w_old_cens), len(w_main)
+    n_main = len(w_main)
     add(f"3. **Post-event windows are not negatives.** Windows after the event were counted as negatives. "
         f"Censoring removes them: {n_all:,} windows → {n_oc:,} (old labels, censored) → **{n_main:,}** "
         f"(clean labels, censored), a {100 * (1 - n_main / n_all):.0f}% reduction with all "
-        f"{int(w_main.y.sum()):,} positives kept. Positive rate: {100 * w_old_nocens.y.mean():.2f}% → "
+        f"{int(w_main.y.sum()):,} positives kept. Positive rate: {100 * pos_all / n_all:.2f}% → "
         f"{100 * w_main.y.mean():.2f}%.")
     n_par = count_params(GRUClassifier(2, 64))
     add(f"4. **Parameter count.** The GRU (hidden 64, 1 layer, input 2, linear head) has **{n_par:,}** trainable "

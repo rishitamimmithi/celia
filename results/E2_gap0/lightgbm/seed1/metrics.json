@@ -1,0 +1,90 @@
+{
+ "experiment": "E2_gap0",
+ "model": "lightgbm",
+ "seed": 1,
+ "smoke": false,
+ "device": "cpu",
+ "label_policy": "clean",
+ "censor": true,
+ "gap": 0,
+ "hist": 20,
+ "horizon": 3,
+ "split_file": "splits/split_v1.json",
+ "train_config": {
+  "hidden": 64,
+  "lr": 0.001,
+  "batch_size": 1024,
+  "num_threads": 4,
+  "neg_frac": 0.2,
+  "max_epochs": 20,
+  "patience": 3,
+  "pretrain_epochs": 10,
+  "pretrain_max_windows": 300000
+ },
+ "n_params": null,
+ "n_trees": 103,
+ "epochs": 103,
+ "best_epoch": 103,
+ "val": {
+  "roc_auc": 0.874576576034937,
+  "pr_auc": 0.16705585873502313,
+  "n_windows": 80815,
+  "n_pos": 1752
+ },
+ "test": {
+  "overall": {
+   "n_windows": 97541,
+   "n_pos": 2042,
+   "pos_rate": 0.020934786397514893,
+   "roc_auc": 0.8702790463605267,
+   "pr_auc": 0.14467292439117904,
+   "pr_auc_lift": 6.91064726642507,
+   "brier_platt": 0.01891186293025705,
+   "brier_ref": 0.020498388227558544,
+   "bss_platt": 0.07739756314930801,
+   "brier_raw": 0.13126657129732103,
+   "bss_raw": -5.403750862755296
+  },
+  "per_marker": {
+   "lyso": {
+    "n_windows": 18392,
+    "n_pos": 1375,
+    "pos_rate": 0.07476076555023924,
+    "roc_auc": 0.75367329996207,
+    "pr_auc": 0.17809713977536246,
+    "pr_auc_lift": 2.382227341635248,
+    "brier_platt": 0.06516821062310145,
+    "brier_ref": 0.07192359852636944,
+    "bss_platt": 0.09392449824088345,
+    "brier_raw": 0.41447768834539234
+   },
+   "ros": {
+    "n_windows": 51415,
+    "n_pos": 231,
+    "pos_rate": 0.0044928522804629,
+    "roc_auc": 0.8213148149651743,
+    "pr_auc": 0.017797059690435033,
+    "pr_auc_lift": 3.961194043219555,
+    "brier_platt": 0.004480390510772444,
+    "brier_ref": 0.004789804138646591,
+    "bss_platt": 0.06459838835113085,
+    "brier_raw": 0.05301085963468055
+   },
+   "tmrm": {
+    "n_windows": 27734,
+    "n_pos": 436,
+    "pos_rate": 0.015720775942885987,
+    "roc_auc": 0.7783260409573978,
+    "pr_auc": 0.08896276041980773,
+    "pr_auc_lift": 5.65892935202511,
+    "brier_platt": 0.014990589680131101,
+    "brier_ref": 0.015516935249830062,
+    "bss_platt": 0.033920717024627955,
+    "brier_raw": 0.08852836369605659
+   }
+  },
+  "base_rate_used": 0.022301209301753534,
+  "brier_constant": 0.020498388227558544
+ },
+ "runtime_sec": 62.3
+}
