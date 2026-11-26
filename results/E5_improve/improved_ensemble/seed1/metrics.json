@@ -1,0 +1,86 @@
+{
+ "experiment": "E5_improve",
+ "model": "improved_ensemble",
+ "variant": "ssl_base+lgb_rich_z_marker",
+ "seed": 1,
+ "gap": 0,
+ "label_policy": "clean",
+ "censor": true,
+ "val": {
+  "per_marker": {
+   "lyso": {
+    "roc_auc": 0.7723809187837127,
+    "pr_auc": 0.20958262888352974,
+    "n_pos": 1155
+   },
+   "tmrm": {
+    "roc_auc": 0.8138988243766674,
+    "pr_auc": 0.10011802801411973,
+    "n_pos": 396
+   },
+   "ros": {
+    "roc_auc": 0.8060304516291097,
+    "pr_auc": 0.018635580175063598,
+    "n_pos": 201
+   }
+  },
+  "macro_pr_auc": 0.10944541235757103,
+  "macro_roc_auc": 0.7974367315964965,
+  "overall": {
+   "roc_auc": 0.8818764522621894,
+   "pr_auc": 0.1683628797687688
+  }
+ },
+ "test": {
+  "overall": {
+   "n_windows": 97541,
+   "n_pos": 2042,
+   "pos_rate": 0.020934786397514893,
+   "roc_auc": 0.8718670272572813,
+   "pr_auc": 0.14816952018564655,
+   "pr_auc_lift": 7.077670503637683,
+   "brier_platt": 0.018950313325278478,
+   "brier_ref": 0.020498388227558544,
+   "bss_platt": 0.07552178664461029,
+   "bss_raw": null
+  },
+  "per_marker": {
+   "lyso": {
+    "n_windows": 18392,
+    "n_pos": 1375,
+    "pos_rate": 0.07476076555023924,
+    "roc_auc": 0.7687647753316204,
+    "pr_auc": 0.18345145755463374,
+    "pr_auc_lift": 2.453846696250781,
+    "brier_platt": 0.06523820303587881,
+    "brier_ref": 0.07192359852636944,
+    "bss_platt": 0.09295134875710587
+   },
+   "ros": {
+    "n_windows": 51415,
+    "n_pos": 231,
+    "pos_rate": 0.0044928522804629,
+    "roc_auc": 0.819285298165417,
+    "pr_auc": 0.017288414124804648,
+    "pr_auc_lift": 3.8479818711118225,
+    "brier_platt": 0.0044706642798619895,
+    "brier_ref": 0.004789804138646591,
+    "bss_platt": 0.06662899975588088
+   },
+   "tmrm": {
+    "n_windows": 27734,
+    "n_pos": 436,
+    "pos_rate": 0.015720775942885987,
+    "roc_auc": 0.7577257651029312,
+    "pr_auc": 0.07966361238752925,
+    "pr_auc_lift": 5.067409692559028,
+    "brier_platt": 0.015097435561981717,
+    "brier_ref": 0.015516935249830062,
+    "bss_platt": 0.027034957682957272
+   }
+  },
+  "base_rate_used": 0.022301209301753534,
+  "brier_constant": 0.020498388227558544
+ },
+ "note": "chosen on validation macro PR-AUC; test metrics computed once from stored scores"
+}

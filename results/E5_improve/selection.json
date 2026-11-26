@@ -1,0 +1,5 @@
+{
+ "gru": "ssl_base",
+ "lgbm": "lgb_rich_z_marker",
+ "rule": "highest mean validation macro PR-AUC over seeds"
+}

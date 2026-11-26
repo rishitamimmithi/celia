@@ -1,0 +1,42 @@
+{
+ "variant": "lgb_base",
+ "spec": {
+  "kind": "lgb",
+  "norm": "none",
+  "marker": false,
+  "feats": "v1"
+ },
+ "seed": 2,
+ "gap": 0,
+ "hist": 20,
+ "smoke": false,
+ "n_params": null,
+ "epochs": 103,
+ "best_epoch": 103,
+ "val": {
+  "per_marker": {
+   "lyso": {
+    "roc_auc": 0.7629453692084658,
+    "pr_auc": 0.20635263373950274,
+    "n_pos": 1155
+   },
+   "tmrm": {
+    "roc_auc": 0.8132518768530514,
+    "pr_auc": 0.09621201984930933,
+    "n_pos": 396
+   },
+   "ros": {
+    "roc_auc": 0.7920197239911513,
+    "pr_auc": 0.016868259417129598,
+    "n_pos": 201
+   }
+  },
+  "macro_pr_auc": 0.10647763766864722,
+  "macro_roc_auc": 0.7894056566842229,
+  "overall": {
+   "roc_auc": 0.875600245269985,
+   "pr_auc": 0.16482311991263054
+  }
+ },
+ "runtime_sec": 9.4
+}

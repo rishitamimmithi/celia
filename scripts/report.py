@@ -25,12 +25,15 @@ MARKERS = ["lyso", "tmrm", "ros"]
 MARKER_NAME = {"lyso": "Lyso", "tmrm": "TMRM", "ros": "ROS", "macro": "Macro-avg", "pooled": "Pooled"}
 METRICS = ["roc_auc", "pr_auc", "lift", "bss"]
 METRIC_NAME = {"roc_auc": "ROC-AUC", "pr_auc": "PR-AUC", "lift": "PR-AUC lift", "bss": "Brier skill score"}
-MODEL_ORDER = ["marker_prior", "slope", "lightgbm", "scratch_gru", "ssl_gru"]
+MODEL_ORDER = ["marker_prior", "slope", "lightgbm", "scratch_gru", "ssl_gru", "improved_lgbm", "improved_gru",
+               "improved_ensemble"]
 LABEL = {"ssl_gru": "SSL-GRU", "scratch_gru": "Scratch GRU", "lightgbm": "LightGBM", "slope": "Slope rule",
-         "marker_prior": "Marker prior"}
+         "marker_prior": "Marker prior", "improved_lgbm": "LightGBM (improved)", "improved_gru": "GRU (improved)",
+         "improved_ensemble": "Ensemble (improved)"}
 # fixed colour per model (reference categorical order: blue, orange, aqua, magenta; prior = neutral grey)
 COLOR = {"ssl_gru": "#257de0", "scratch_gru": "#f47230", "lightgbm": "#00b894", "slope": "#ee7fac",
-         "marker_prior": "#8a8a8a"}
+         "marker_prior": "#8a8a8a", "improved_lgbm": "#006b55", "improved_gru": "#0b3d91",
+         "improved_ensemble": "#7a3db8"}
 INK, INK2, GRID, AXIS = "#191919", "#444444", "#e7e7e7", "#c2c2c2"
 
 plt.rcParams.update({"font.family": "sans-serif", "font.size": 15, "axes.titlesize": 17, "axes.labelsize": 15,
@@ -125,17 +128,17 @@ def _style(ax, ygrid=True):
 
 
 def _legend(fig, handles, labels):
-    fig.legend(handles, labels, loc="outside upper center", ncol=len(labels), frameon=False, fontsize=15,
+    fig.legend(handles, labels, loc="outside upper center", ncol=min(len(labels), 5), frameon=False, fontsize=15,
                handlelength=1.6, columnspacing=1.6)
 
 
 def fig_bars(agg, path="figures/per_marker_bars.png"):
-    d = agg[agg.experiment == "E2_gap0"]
+    d = agg[agg.experiment.isin(["E2_gap0", "E5_improve"])]
     if d.empty:
         return
     models = [m for m in MODEL_ORDER if m in set(d.model)]
     fig, ax = plt.subplots(figsize=(15, 7.5), layout="constrained")
-    w = 0.16
+    w = 0.8 / max(1, len([m for m in MODEL_ORDER if m in set(d.model)])) - 0.012
     for i, m in enumerate(models):
         xs, ys, es = [], [], []
         for j, mk in enumerate(MARKERS):
@@ -149,7 +152,7 @@ def fig_bars(agg, path="figures/per_marker_bars.png"):
         ax.bar(xs, ys, width=w, color=COLOR[m], label=LABEL[m], edgecolor="white", linewidth=1.5, zorder=2)
         ax.errorbar(xs, ys, yerr=es, fmt="none", ecolor=INK, elinewidth=1.4, capsize=3, zorder=3)
         for x, y, e in zip(xs, ys, es):
-            ax.text(x, y + e + 0.012, f"{y:.3f}", ha="center", va="bottom", fontsize=11.5, color=INK,
+            ax.text(x, y + e + 0.012, f"{y:.3f}", ha="center", va="bottom", fontsize=10.5, color=INK,
                     rotation=90)
     ax.axhline(0.5, color=INK, ls="--", lw=1.6, zorder=1)
     ax.set_xticks(range(3), [MARKER_NAME[m] for m in MARKERS])
@@ -169,7 +172,7 @@ def fig_bars(agg, path="figures/per_marker_bars.png"):
 
 def _lines(ax, agg, scope, metric, models):
     for m in models:
-        d = agg[(agg.model == m) & (agg.scope == scope) & agg.experiment.str.startswith("E2_gap")]
+        d = agg[(agg.model == m) & (agg.scope == scope) & agg.experiment.str.startswith(("E2_gap", "E5_improve"))]
         d = d.sort_values("gap_min")
         if d.empty:
             continue
@@ -183,7 +186,7 @@ def _lines(ax, agg, scope, metric, models):
 
 
 def fig_sweeps(agg, path1="figures/gap_sweep.png", path2="figures/gap_sweep_per_marker.png"):
-    e2 = agg[agg.experiment.str.startswith("E2_gap")]
+    e2 = agg[agg.experiment.str.startswith(("E2_gap", "E5_improve"))]
     if e2.empty:
         return
     models = [m for m in MODEL_ORDER if m in set(e2.model)]

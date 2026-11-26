@@ -23,7 +23,8 @@ from celia.windows import get_trajectories, make_windows  # noqa: E402
 MARKERS = ["lyso", "tmrm", "ros"]
 NAME = report.MARKER_NAME
 LABEL = report.LABEL
-MODELS = report.MODEL_ORDER
+MODELS = report.MODEL_ORDER[:5]          # original models; the improved ones have their own section
+IMPROVED = report.MODEL_ORDER[5:]
 
 
 def md_table(header, rows):
@@ -85,6 +86,66 @@ def verdict(a, b, name_a, name_b):
     if abs(d) <= thr:
         return f"comparable (Δ {d:+.3f} within seed SD {thr:.3f})"
     return f"{name_a if d > 0 else name_b} higher (Δ {d:+.3f} vs seed SD {thr:.3f})"
+
+
+def improvements_section(add, agg):
+    import json
+    d = Path("results/E5_improve")
+    if not (d / "selection.json").exists():
+        return
+    sel = json.loads((d / "selection.json").read_text())
+    vs = pd.read_csv(d / "val_selection.csv").fillna("")
+    add("## 3b. Improvements (selected on validation)\n")
+    add("Variants tried at gap 0 (clean labels, censored, same fixed split): a per-window z-score of the level "
+        "channel (the difference channel is divided by the same window std; dividing by the first frames' mean is "
+        "unsafe because 8–25% of windows have a non-positive baseline after background subtraction), the marker "
+        "(one-hot) as an extra input (concatenated to the GRU's last hidden state, or as a categorical LightGBM "
+        "feature), richer LightGBM features (17 per level channel on the raw and the z-scored level), and a rank-average "
+        "ensemble. Every choice used the validation macro PR-AUC (mean of Lyso, TMRM, ROS); test metrics were computed "
+        "only for the chosen variants, once, from stored scores.\n")
+    add("**Validation selection (mean ± SD over seeds):**\n")
+    add(md_table(["Variant", "Kind", "Seeds", "Val macro PR-AUC", "Val macro ROC-AUC", "Chosen"],
+                 [[r.variant, r.kind, r.n_seeds, r.val_macro_pr_auc, r.val_macro_roc_auc, r.selected]
+                  for r in vs.itertuples()]))
+    add(f"\nChosen on validation: neural **{sel['gru']}**, LightGBM **{sel['lgbm']}**, and their ensemble.\n")
+    exps = [("E5_improve", "0"), ("E5_improve_gap3", "30"), ("E5_improve_gap6", "60")]
+    for metric, ttl, dec in [("roc_auc", "ROC-AUC", 3), ("lift", "PR-AUC lift", 2), ("pr_auc", "PR-AUC", 3),
+                             ("bss", "Brier skill score", 3)]:
+        add(f"**Test, gap 0 — {ttl}** (original baselines vs chosen variants)\n")
+        rows = []
+        for m in ["lightgbm", "scratch_gru", "ssl_gru"] + IMPROVED:
+            e = "E2_gap0" if m in MODELS else "E5_improve"
+            rows.append([LABEL[m]] + [cell(agg, e, m, s, metric, dec) for s in MARKERS + ["macro"]])
+        add(md_table(["Model", "Lyso", "TMRM", "ROS", "Macro-avg"], rows))
+        add("")
+    add("**Chosen variants versus the original baselines, gap 0, macro-average** "
+        "(\"comparable\" = difference within the larger seed SD; no significance claimed)\n")
+    rows = []
+    for m in IMPROVED:
+        for base in ["lightgbm", "scratch_gru", "ssl_gru"]:
+            for metric, nm in [("roc_auc", "ROC-AUC"), ("lift", "Lift")]:
+                rows.append([LABEL[m], LABEL[base], nm,
+                             verdict(get(agg, "E5_improve", m, "macro", metric),
+                                     get(agg, "E2_gap0", base, "macro", metric), LABEL[m], LABEL[base])])
+    add(md_table(["Improved", "vs original", "Metric", "Result"], rows))
+    add("")
+    have = [(e, g) for e, g in exps[1:] if not agg[agg.experiment == e].empty]
+    if have:
+        add("**Improved models at larger gaps (macro-average, test)**\n")
+        for metric, ttl, dec in [("roc_auc", "ROC-AUC", 3), ("lift", "PR-AUC lift", 2)]:
+            rows = []
+            for m in IMPROVED:
+                rows.append([LABEL[m]] + [cell(agg, e, m, "macro", metric, dec) for e, _ in [exps[0]] + have])
+            for m in ["lightgbm", "scratch_gru", "ssl_gru"]:
+                rows.append([LABEL[m] + " (original)"] + [cell(agg, f"E2_gap{g}", m, "macro", metric, dec)
+                                                          for g in [0] + [int(x) // 10 for _, x in have]])
+            add(f"*{ttl}*\n")
+            add(md_table(["Model"] + [f"gap {g} min" for _, g in [exps[0]] + have], rows))
+            add("")
+    note = d / "notes.md"
+    if note.exists():
+        add(note.read_text(encoding="utf-8").strip())
+        add("")
 
 
 def main():
@@ -232,6 +293,8 @@ def main():
         add(md_table(["Model", "Scope", "ROC-AUC, old labels", "ROC-AUC, clean labels", "Seeds (old)"], rows))
         add("")
 
+
+    improvements_section(add, agg)
     # ---------------- takeaways
     add("## 4. Takeaways\n")
     tk = Path("results/takeaways.md")

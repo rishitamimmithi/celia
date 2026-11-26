@@ -1,0 +1,90 @@
+{
+ "experiment": "E5_improve",
+ "model": "improved_gru",
+ "variant": "ssl_base",
+ "seed": 2,
+ "gap": 0,
+ "label_policy": "clean",
+ "censor": true,
+ "val": {
+  "per_marker": {
+   "lyso": {
+    "roc_auc": 0.7602659557490756,
+    "pr_auc": 0.20170783887253468,
+    "n_pos": 1155
+   },
+   "tmrm": {
+    "roc_auc": 0.8144857752439172,
+    "pr_auc": 0.10365405346604077,
+    "n_pos": 396
+   },
+   "ros": {
+    "roc_auc": 0.7964854300778494,
+    "pr_auc": 0.02031970545843846,
+    "n_pos": 201
+   }
+  },
+  "macro_pr_auc": 0.10856053259900465,
+  "macro_roc_auc": 0.790412387023614,
+  "overall": {
+   "roc_auc": 0.8748968295729947,
+   "pr_auc": 0.1622018251512995
+  }
+ },
+ "test": {
+  "overall": {
+   "n_windows": 97541,
+   "n_pos": 2042,
+   "pos_rate": 0.020934786397514893,
+   "roc_auc": 0.8661220424550957,
+   "pr_auc": 0.14621603156512333,
+   "pr_auc_lift": 6.984357460770663,
+   "brier_platt": 0.01887131203141658,
+   "brier_ref": 0.020498388227558544,
+   "bss_platt": 0.07937581131156857,
+   "brier_raw": 0.16494998942909245,
+   "bss_raw": -7.0469736253375075
+  },
+  "per_marker": {
+   "lyso": {
+    "n_windows": 18392,
+    "n_pos": 1375,
+    "pos_rate": 0.07476076555023924,
+    "roc_auc": 0.7631260290511628,
+    "pr_auc": 0.17915076161670515,
+    "pr_auc_lift": 2.396320587385048,
+    "brier_platt": 0.0650746782789575,
+    "brier_ref": 0.07192359852636944,
+    "bss_platt": 0.09522493851445579,
+    "brier_raw": 0.44782715996711064
+   },
+   "ros": {
+    "n_windows": 51415,
+    "n_pos": 231,
+    "pos_rate": 0.0044928522804629,
+    "roc_auc": 0.8057582591421292,
+    "pr_auc": 0.01819890618851241,
+    "pr_auc_lift": 4.050635331958293,
+    "brier_platt": 0.0044647880284471265,
+    "brier_ref": 0.004789804138646591,
+    "bss_platt": 0.0678558247459573,
+    "brier_raw": 0.08423626776279253
+   },
+   "tmrm": {
+    "n_windows": 27734,
+    "n_pos": 436,
+    "pos_rate": 0.015720775942885987,
+    "roc_auc": 0.7560223856168514,
+    "pr_auc": 0.09770394607559306,
+    "pr_auc_lift": 6.214956973533252,
+    "brier_platt": 0.014938922891296206,
+    "brier_ref": 0.015516935249830062,
+    "bss_platt": 0.03725042021685221,
+    "brier_raw": 0.12699005140852487
+   }
+  },
+  "base_rate_used": 0.022301209301753534,
+  "brier_constant": 0.020498388227558544
+ },
+ "note": "chosen on validation macro PR-AUC; test metrics computed once from stored scores"
+}

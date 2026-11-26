@@ -27,6 +27,12 @@ python scripts/report.py             # tables and result figures
 python scripts/static_figs.py        # dataset_stats.png, pipeline_diagram.png
 python scripts/label_check.py        # label_check.png
 python scripts/make_summary.py       # results/SUMMARY.md
+
+# improvement round (chosen on validation, results/E5_improve/)
+python scripts/run_e5.py --variants gru_base gru_z gru_marker gru_z_marker lgb_base lgb_rich lgb_rich_z     lgb_base_marker lgb_rich_marker lgb_rich_z_marker ssl_base ssl_marker --seeds 0 1 2
+python scripts/e5_select.py select   # val_selection.csv, selection.json
+python scripts/e5_select.py final    # test metrics for the chosen variants + ensemble (gap 0)
+python scripts/e5_figs.py            # figures/improvement_bars.png
 ```
 
 A single run: `python -m celia.train --config configs/e2_gap0.yaml --model ssl_gru --seed 0`
@@ -38,6 +44,8 @@ A single run: `python -m celia.train --config configs/e2_gap0.yaml --model ssl_g
 - `celia/data.py` loading, event frames and label policies; `celia/windows.py` windows and cache;
   `celia/splits.py` unit-level split; `celia/models.py`, `celia/baselines.py`, `celia/metrics.py`,
   `celia/train.py` training and evaluation.
+- `celia/improve.py` improvement variants (per-window z-score, marker input, richer LightGBM features) and
+  `scripts/run_e5.py`, `scripts/e5_select.py`, `scripts/e5_figs.py` for running, selecting on validation and plotting.
 - `configs/` experiment configs (`e2_gap{0,3,6}`, `sens_old_gap0`); `scripts/` runners, report and figure scripts.
 - `splits/split_v1.json` the fixed split of the 270 experimental units (173 train, 43 val, 54 test). It is
   created once and never regenerated.
@@ -49,7 +57,10 @@ A single run: `python -m celia.train --config configs/e2_gap0.yaml --model ssl_g
   `results/pooled_table.csv` pooled metrics with the marker prior as reference row; `*_numeric.csv` hold
   separate mean and SD columns.
 - `results/<experiment>/<model>/seed<N>/metrics.json` one file per run.
-- `figures/` `per_marker_bars.png`, `gap_sweep.png`, `gap_sweep_per_marker.png`, `label_check.png`,
+- `results/E5_improve/val_selection.csv` validation macro PR-AUC / ROC-AUC of every improvement variant
+  (mean ± SD over seeds), `selection.json` the chosen variants; test metrics only for the chosen ones in
+  `results/E5_improve*/<model>/seed<N>/metrics.json` (models `improved_gru`, `improved_lgbm`, `improved_ensemble`).
+- `figures/` `improvement_bars.png`, `per_marker_bars.png`, `gap_sweep.png`, `gap_sweep_per_marker.png`, `label_check.png`,
   `pipeline_diagram.png`, `dataset_stats.png`.
 
 ## Evaluation protocol

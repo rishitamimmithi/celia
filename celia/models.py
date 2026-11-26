@@ -12,14 +12,18 @@ from .metrics import pr_auc
 
 
 class GRUClassifier(nn.Module):
-    def __init__(self, input_size: int = 2, hidden: int = 64):
+    def __init__(self, input_size: int = 2, hidden: int = 64, n_extra: int = 0):
+        """n_extra > 0: the last n_extra channels of x are time-constant side inputs (e.g. a one-hot marker);
+        they skip the GRU and are concatenated to its final hidden state before the head."""
         super().__init__()
+        self.n_in = input_size
         self.gru = nn.GRU(input_size, hidden, num_layers=1, batch_first=True)
-        self.head = nn.Linear(hidden, 1)
+        self.head = nn.Linear(hidden + n_extra, 1)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        _, h = self.gru(x)
-        return self.head(h[-1]).squeeze(-1)
+        _, h = self.gru(x[..., :self.n_in])
+        z = h[-1] if x.shape[-1] == self.n_in else torch.cat([h[-1], x[:, 0, self.n_in:]], dim=1)
+        return self.head(z).squeeze(-1)
 
 
 def count_params(model: nn.Module) -> int:
@@ -49,7 +53,7 @@ def predict_logits(model: nn.Module, x: np.ndarray, device, batch: int = 8192) -
 def pretrain(model: GRUClassifier, x_train: np.ndarray, device, epochs: int, seed: int, lr: float = 1e-3,
              batch: int = 1024, max_windows: int | None = None, log=print) -> list:
     """Next-frame prediction (MSE) inside each training window: states for frames 0..T-2 predict frames 1..T-1."""
-    ssl_head = nn.Linear(model.gru.hidden_size, x_train.shape[-1]).to(device)
+    ssl_head = nn.Linear(model.gru.hidden_size, model.n_in).to(device)
     opt = torch.optim.Adam(list(model.gru.parameters()) + list(ssl_head.parameters()), lr=lr)
     rng = np.random.default_rng(seed + 10_000)
     losses = []
@@ -60,7 +64,7 @@ def pretrain(model: GRUClassifier, x_train: np.ndarray, device, epochs: int, see
             idx = idx[:max_windows]
         tot, n = 0.0, 0
         for i in range(0, len(idx), batch):
-            xb = torch.from_numpy(x_train[idx[i:i + batch]]).to(device)
+            xb = torch.from_numpy(x_train[idx[i:i + batch]][..., :model.n_in]).to(device)
             out, _ = model.gru(xb[:, :-1])
             loss = nn.functional.mse_loss(ssl_head(out), xb[:, 1:])
             opt.zero_grad()
