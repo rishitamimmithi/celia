@@ -25,7 +25,7 @@ from .splits import load_split
 from .utils import get_device, set_seed
 from .windows import get_trajectories, make_windows
 
-MODELS = ("ssl_gru", "scratch_gru", "lightgbm", "slope")
+MODELS = ("ssl_gru", "scratch_gru", "lightgbm", "slope", "marker_prior")
 SMOKE_UNITS = dict(train=6, val=2, test=2)
 
 
@@ -73,7 +73,14 @@ def run(cfg: dict, model: str, seed: int, smoke: bool = False, results_dir: str 
                horizon=wc["horizon"], split_file=cfg["split"]["file"], train_config=tc)
     max_epochs = 1 if smoke else tc["max_epochs"]
 
-    if model == "slope":
+    if model == "marker_prior":
+        # score = train positive rate of the window's marker; no information from the trace itself
+        base = float(y["train"].mean())
+        rates = {m: float(y["train"][markers["train"] == m].mean()) for m in np.unique(markers["train"])}
+        score = {k: np.array([rates.get(m, base) for m in markers[k]]) for k in ("val", "test")}
+        out.update(n_params=len(rates), epochs=0, best_epoch=0, marker_rates=rates)
+        p_raw = score["test"]
+    elif model == "slope":
         rule = baselines.fit_slope_rule(x["val"], y["val"])
         score = {k: baselines.slope_scores(x[k], rule["k"], rule["sign"]) for k in ("val", "test")}
         out.update(n_params=0, epochs=0, best_epoch=0, slope_rule=rule)
