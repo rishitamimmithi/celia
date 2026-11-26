@@ -1,6 +1,8 @@
 # data and outputs
 data/
-results/
+# results: keep the small tables, summary and per-run metrics; drop smoke runs and logs
+results/_smoke/
+results/*.log
 cache/
 *.npy
 *.npz

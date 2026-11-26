@@ -24,7 +24,8 @@ early = np.flatnonzero(np.isfinite(ev) & (ev > HIST + 10) & (ev < 50))
 picks = list(five) + [int(rng.choice(early))]
 
 t_all = np.arange(HIST - 1, 180 - GAP - HORIZON)
-fig, axes = plt.subplots(3, 2, figsize=(13, 10))
+plt.rcParams.update({"font.size": 13, "axes.titlesize": 13.5, "legend.fontsize": 11.5})
+fig, axes = plt.subplots(3, 2, figsize=(15, 11.5), layout="constrained")
 for ax, ti, i in zip(axes.ravel(), picks, range(6)):
     m = tr.meta.iloc[ti]
     e = ev[ti]
@@ -42,13 +43,12 @@ for ax, ti, i in zip(axes.ravel(), picks, range(6)):
     ax.plot([], [], color="0.85", lw=6, label=f"dropped, event <= t (n={len(dropped)})")
     kind = "post-event windows dropped" if i == 5 else "positive windows"
     ax.set_title(f"{m.marker} | {m.date} {m.condition} {m.unit_id.split('_', 2)[2]} cell {m.cell_index}  ({kind})",
-                 fontsize=9)
+                 fontsize=13.5)
     ax.set_xlabel("frame (0-based); shading = window end t")
-    ax.legend(fontsize=7, loc="best")
-fig.suptitle(f"Label check: hist={HIST}, horizon={HORIZON}, gap={GAP}, censor=True, label_policy=clean", fontsize=10)
-fig.tight_layout()
+    ax.legend(fontsize=11.5, loc="best")
+fig.suptitle(f"Label check: hist={HIST}, horizon={HORIZON}, gap={GAP}, censor=True, label_policy=clean", fontsize=16)
 Path("figures").mkdir(exist_ok=True)
-fig.savefig("figures/label_check.png", dpi=120)
+fig.savefig("figures/label_check.png", dpi=300)
 # numeric check: every positive window must satisfy t < e <= t + horizon, and no kept window has e <= t
 ye_ok = True
 for ti in picks:

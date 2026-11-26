@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from celia.train import load_config, run  # noqa: E402
-import summarize  # noqa: E402
+import report  # noqa: E402
 
 GROUPS = [
     ("gap 0 (main)", "configs/e2_gap0.yaml", ("marker_prior", "slope", "lightgbm", "scratch_gru", "ssl_gru")),
@@ -63,7 +63,7 @@ def main():
             print(f"\n=== {name}: run {i}/{len(todo)}  elapsed {(time.time() - t0) / 60:.1f} min", flush=True)
             run(cfg, model, seed, a.smoke, a.results_dir)
         if not a.smoke:
-            summarize.main(a.results_dir)
+            report.main(a.results_dir)
         print(f"##### GROUP DONE: {name} at {datetime.now():%a %H:%M}  "
               f"(elapsed {(time.time() - t0) / 60:.1f} min)", flush=True)
     print(f"\nfinished all groups in {(time.time() - t0) / 60:.1f} min", flush=True)
