@@ -323,11 +323,12 @@ def status_rows() -> list:
     b = stat("E2_gap0", "scratch_gru", "macro", "roc_auc")
     n = read("results/E6_ssm/selective_ssm/seed0/metrics.json")
     out.append(["Mamba-style selective state-space model", _status(a[2] if a else 0, 2),
-                (f"{LABEL['selective_ssm']}, {n['n_params']:,} parameters, same protocol as the GRU, {a[2]} seeds "
-                 f"(3 originally planned)" if n else
+                (f"{LABEL['selective_ssm']}, {n['n_params']:,} parameters, same protocol as the GRU; {a[2]} of 2 "
+                 f"seeds finished (3 originally planned)" if n else
                  f"{LABEL['selective_ssm']}: code written, 1-epoch smoke run only"),
                 f"test macro ROC-AUC {txt(a)}, lift {txt(stat('E6_ssm', 'selective_ssm', 'macro', 'lift'), 2)}" if a else "n/a",
-                versus(a, b, "SSM", "scratch GRU") if a else "no result"])
+                (versus(a, b, "SSM", "scratch GRU") + ("; single seed, so its own spread is unknown" if a[2] == 1 else ""))
+                if a else "no result"])
     # 5 bio SSL
     sel = read("results/E6_biossl/val_selection.json")
     a = stat("E6_biossl", "bio_ssl_gru", "macro", "roc_auc")

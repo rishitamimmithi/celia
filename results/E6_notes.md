@@ -1,0 +1,1 @@
+**Selective-SSM, seed 0.** The training loss was unstable (between 0.97 and 1.57 across 10 epochs); no gradient clipping or learning-rate tuning was applied. Seed 1 was interrupted by the second stop and has no result.
