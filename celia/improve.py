@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import time
 from pathlib import Path
 
@@ -66,11 +67,14 @@ def val_report(y: np.ndarray, score: np.ndarray, markers: np.ndarray) -> dict:
 
 
 def run_variant(variant: str, seed: int, gap: int = 0, hist: int = 20, smoke: bool = False,
-                results_dir: str = "results", log=print) -> dict:
+                results_dir: str = "results", log=print, ckpt_dir: str | None = None) -> dict:
+    """ckpt_dir: also save the trained model with its input normalisation, for scoring other data later."""
     spec = VARIANTS[variant]
     t0 = time.time()
     cfg = load_config("configs/e2_gap0.yaml")
     tc = cfg["train"]
+    if os.environ.get("CELIA_THREADS"):
+        tc["num_threads"] = int(os.environ["CELIA_THREADS"])
     set_seed(seed)
     device = get_device()
     if device.type == "cpu" and tc.get("num_threads"):
@@ -107,6 +111,11 @@ def run_variant(variant: str, seed: int, gap: int = 0, hist: int = 20, smoke: bo
         b = fit["booster"]
         score = {k: b.predict(feats[k], raw_score=True, num_iteration=b.best_iteration) for k in ("val", "test")}
         out.update(n_params=None, epochs=fit["best_iteration"], best_epoch=fit["best_iteration"])
+        if ckpt_dir:
+            c = Path(ckpt_dir)
+            c.mkdir(parents=True, exist_ok=True)
+            b.save_model(str(c / f"{variant}_seed{seed}.txt"), num_iteration=b.best_iteration)
+            (c / f"{variant}_seed{seed}.json").write_text(json.dumps(dict(z_floor=zf, marker=spec["marker"])))
     else:
         xs = {k: baselines.window_z(x[k], floor) if spec["norm"] == "z" else x[k] for k in x}
         mean, std = channel_stats(xs["train"])
@@ -125,6 +134,12 @@ def run_variant(variant: str, seed: int, gap: int = 0, hist: int = 20, smoke: bo
                        tc["patience"], tc["neg_frac"], tc["lr"], tc["batch_size"], log)
         out.update(epochs=res["epochs_run"], best_epoch=res["best_epoch"], history=res["history"])
         score = {k: predict_logits(net, xn[k], device) for k in ("val", "test")}
+        if ckpt_dir:
+            c = Path(ckpt_dir)
+            c.mkdir(parents=True, exist_ok=True)
+            torch.save(dict(state=net.state_dict(), mean=torch.from_numpy(np.asarray(mean)),
+                            std=torch.from_numpy(np.asarray(std)), hidden=tc["hidden"], z_floor=floor,
+                            norm=spec["norm"], marker=spec["marker"]), c / f"{variant}_seed{seed}.pt")
 
     out["val"] = val_report(y["val"], score["val"], mk["val"])
     out["runtime_sec"] = round(time.time() - t0, 1)

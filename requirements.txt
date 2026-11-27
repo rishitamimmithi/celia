@@ -6,3 +6,6 @@ lightgbm
 matplotlib
 pyyaml
 tqdm
+onnx
+onnxruntime
+onnxscript

@@ -26,14 +26,17 @@ MARKER_NAME = {"lyso": "Lyso", "tmrm": "TMRM", "ros": "ROS", "macro": "Macro-avg
 METRICS = ["roc_auc", "pr_auc", "lift", "bss"]
 METRIC_NAME = {"roc_auc": "ROC-AUC", "pr_auc": "PR-AUC", "lift": "PR-AUC lift", "bss": "Brier skill score"}
 MODEL_ORDER = ["marker_prior", "slope", "lightgbm", "scratch_gru", "ssl_gru", "improved_lgbm", "improved_gru",
-               "improved_ensemble"]
+               "improved_ensemble", "stacked_fusion", "ssl_gru_int8", "selective_ssm", "bio_ssl_gru", "ode_rnn"]
 LABEL = {"ssl_gru": "SSL-GRU", "scratch_gru": "Scratch GRU", "lightgbm": "LightGBM", "slope": "Slope rule",
          "marker_prior": "Marker prior", "improved_lgbm": "LightGBM (improved)", "improved_gru": "GRU (improved)",
-         "improved_ensemble": "Ensemble (improved)"}
+         "improved_ensemble": "Ensemble (improved)", "stacked_fusion": "Stacked fusion (logistic)",
+         "ssl_gru_int8": "SSL-GRU, INT8", "selective_ssm": "Selective-SSM (Mamba-style, not official Mamba-2)",
+         "bio_ssl_gru": "Bio-informed SSL-GRU", "ode_rnn": "ODE-RNN (continuous-time GRU)"}
 # fixed colour per model (reference categorical order: blue, orange, aqua, magenta; prior = neutral grey)
 COLOR = {"ssl_gru": "#257de0", "scratch_gru": "#f47230", "lightgbm": "#00b894", "slope": "#ee7fac",
          "marker_prior": "#8a8a8a", "improved_lgbm": "#006b55", "improved_gru": "#0b3d91",
-         "improved_ensemble": "#7a3db8"}
+         "improved_ensemble": "#7a3db8", "stacked_fusion": "#b8338a", "ssl_gru_int8": "#7fb2ee",
+         "selective_ssm": "#c99700", "bio_ssl_gru": "#12355b", "ode_rnn": "#a0522d"}
 INK, INK2, GRID, AXIS = "#191919", "#444444", "#e7e7e7", "#c2c2c2"
 
 plt.rcParams.update({"font.family": "sans-serif", "font.size": 15, "axes.titlesize": 17, "axes.labelsize": 15,

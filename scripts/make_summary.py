@@ -15,6 +15,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import e6_report  # noqa: E402
 import report  # noqa: E402
 from celia.models import GRUClassifier, count_params  # noqa: E402
 from celia.splits import load_split, split_table  # noqa: E402
@@ -24,7 +25,7 @@ MARKERS = ["lyso", "tmrm", "ros"]
 NAME = report.MARKER_NAME
 LABEL = report.LABEL
 MODELS = report.MODEL_ORDER[:5]          # original models; the improved ones have their own section
-IMPROVED = report.MODEL_ORDER[5:]
+IMPROVED = report.MODEL_ORDER[5:8]
 
 
 def md_table(header, rows):
@@ -295,6 +296,8 @@ def main():
 
 
     improvements_section(add, agg)
+    e6_report.retrain_check()
+    e6_report.future_work_section(add)
     # ---------------- takeaways
     add("## 4. Takeaways\n")
     tk = Path("results/takeaways.md")
@@ -302,7 +305,11 @@ def main():
     add("")
 
     add("## 5. Limitations\n")
-    add("- One cell line (Huh7); A549 is available but not used.")
+    if (Path("results") / "E6_a549_transfer" / "improved_lgbm").exists():
+        add("- Model development used Huh7 only; A549 serves as a second cell line from the same study and lab, so "
+            "it is not an independent external validation.")
+    else:
+        add("- One cell line (Huh7); A549 is available but not used.")
     add("- Event labels come from curve fits (a threshold-based breakdown time), not from manual annotation; "
         "`-Inf`/`NaN` cells (30%) are excluded, so the evaluation covers cells with a clean fit. The TMRM fit "
         "semantics could not be fully reproduced from the published code.")
@@ -314,7 +321,12 @@ def main():
     add("- Normalisation is global per channel (arbitrary fluorescence units differ a lot between cells).\n")
     add("## 6. Next steps\n")
     add("- More seeds (5 or more) and confidence intervals over test units.")
-    add("- Cross-cell-line test on A549 (train on Huh7, evaluate on A549 without retraining).")
+    if not (Path("results") / "E6_a549_transfer" / "improved_lgbm").exists():
+        add("- Cross-cell-line test on A549 (train on Huh7, evaluate on A549 without retraining).")
+    else:
+        add("- Domain adaptation or per-recording calibration for the Huh7 → A549 transfer; data from another lab.")
+    add("- End-to-end CELIA integration (after each component is validated), deployment on a physical Raspberry Pi, "
+        "and the official Mamba-2 on a CUDA machine.")
     add("- TS2Vec-style contrastive pretraining as a stronger self-supervised baseline than next-frame prediction.")
     add("- Longer gaps (12 frames = 120 min), LSTM and equal-epoch scratch controls, per-unit bootstrap.")
     add("- Write up as a 4-page EMBC 2027 submission.\n")

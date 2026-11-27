@@ -1,0 +1,145 @@
+{
+ "markers_all_a549": [
+  "casp",
+  "lyso",
+  "pi",
+  "psiva",
+  "ros",
+  "tmrm",
+  "toto",
+  "toto3"
+ ],
+ "markers_used": [
+  "lyso",
+  "tmrm",
+  "ros"
+ ],
+ "frames_per_recording": {
+  "180": 1652,
+  "144": 158,
+  "181": 50,
+  "173": 46,
+  "172": 16,
+  "133": 12,
+  "132": 10
+ },
+ "units": 1354,
+ "files": 1944,
+ "counts_A549": {
+  "lyso": {
+   "trajectories_all": 13983,
+   "events": 6843,
+   "no_event_posinf": 1615,
+   "excluded_neginf": 2406,
+   "excluded_nan": 3119,
+   "clean_trajectories": 8458,
+   "event_hours_median": 11.108,
+   "event_hours_min": 0.65,
+   "event_hours_max": 29.95
+  },
+  "ros": {
+   "trajectories_all": 9981,
+   "events": 4631,
+   "no_event_posinf": 3101,
+   "excluded_neginf": 1233,
+   "excluded_nan": 1016,
+   "clean_trajectories": 7732,
+   "event_hours_median": 11.238,
+   "event_hours_min": 0.68222,
+   "event_hours_max": 29.8
+  },
+  "tmrm": {
+   "trajectories_all": 10406,
+   "events": 6577,
+   "no_event_posinf": 517,
+   "excluded_neginf": 821,
+   "excluded_nan": 2491,
+   "clean_trajectories": 7094,
+   "event_hours_median": 10.705,
+   "event_hours_min": 0.31667,
+   "event_hours_max": 30.1
+  }
+ },
+ "counts_Huh7": {
+  "lyso": {
+   "trajectories_all": 3787,
+   "events": 2785,
+   "no_event_posinf": 95,
+   "excluded_neginf": 779,
+   "excluded_nan": 128,
+   "clean_trajectories": 2880,
+   "event_hours_median": 7.2134,
+   "event_hours_min": 0.58333,
+   "event_hours_max": 28.567
+  },
+  "ros": {
+   "trajectories_all": 2538,
+   "events": 417,
+   "no_event_posinf": 1418,
+   "excluded_neginf": 422,
+   "excluded_nan": 281,
+   "clean_trajectories": 1835,
+   "event_hours_median": 17.633,
+   "event_hours_min": 0.67091,
+   "event_hours_max": 29.083
+  },
+  "tmrm": {
+   "trajectories_all": 2601,
+   "events": 979,
+   "no_event_posinf": 527,
+   "excluded_neginf": 396,
+   "excluded_nan": 699,
+   "clean_trajectories": 1506,
+   "event_hours_median": 13.125,
+   "event_hours_min": 0.4,
+   "event_hours_max": 29.4
+  }
+ },
+ "median_level": {
+  "A549": {
+   "lyso": 42.678001403808594,
+   "tmrm": 8.569999694824219,
+   "ros": 10.460000038146973
+  },
+  "Huh7": {
+   "lyso": 59.5260009765625,
+   "tmrm": 13.75,
+   "ros": 9.892000198364258
+  }
+ },
+ "windows_clean_gap0": {
+  "total": 1730093,
+  "positives": 47917,
+  "per_marker": {
+   "lyso": {
+    "windows": 616421,
+    "positives": 18663
+   },
+   "tmrm": {
+    "windows": 414250,
+    "positives": 17166
+   },
+   "ros": {
+    "windows": 699422,
+    "positives": 12088
+   }
+  }
+ },
+ "split": {
+  "train": {
+   "units": 866,
+   "windows": 1104428,
+   "positives": 30253
+  },
+  "val": {
+   "units": 217,
+   "windows": 285489,
+   "positives": 8058
+  },
+  "test": {
+   "units": 271,
+   "windows": 340176,
+   "positives": 9606
+  }
+ }
+}

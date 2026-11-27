@@ -97,12 +97,16 @@ def find_fit_file(raw_path: Path, data_dir, kind: str) -> Path:
     return hits[0]
 
 
-def load_file(raw_path, data_dir) -> tuple[np.ndarray, np.ndarray]:
-    """Return (traces [n_cells, 180], event_hours [n_cells]) for one raw file."""
+def load_file(raw_path, data_dir, fixed_length: bool = True) -> tuple[np.ndarray, np.ndarray]:
+    """Return (traces [n_cells, n_frames], event_hours [n_cells]) for one raw file.
+
+    fixed_length=True requires the 180 frames of the Huh7 recordings; the A549 recordings differ in
+    length, so they are read with fixed_length=False (frames must still be indexed 1..n_frames)."""
     raw_path = Path(raw_path)
     raw = np.loadtxt(raw_path, delimiter=",", ndmin=2)
-    if raw.shape[0] != N_FRAMES or not np.array_equal(raw[:, 0], np.arange(1, N_FRAMES + 1)):
-        raise ValueError(f"{raw_path}: expected {N_FRAMES} frames indexed 1..{N_FRAMES}")
+    n_frames = N_FRAMES if fixed_length else raw.shape[0]
+    if raw.shape[0] != n_frames or not np.array_equal(raw[:, 0], np.arange(1, n_frames + 1)):
+        raise ValueError(f"{raw_path}: expected {n_frames} frames indexed 1..{n_frames}")
     traces = raw[:, 1:].T
     state = np.loadtxt(find_fit_file(raw_path, data_dir, "STATE"), delimiter=",", ndmin=2)
     if state.shape[0] != traces.shape[0] or not np.array_equal(state[:, 0], np.arange(1, len(state) + 1)):
