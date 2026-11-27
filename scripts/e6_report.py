@@ -291,10 +291,29 @@ def status_rows() -> list:
     if t.exists():
         d = pd.read_csv(t).set_index("model")
         q, f = d.loc["SSL-GRU INT8 (dynamic)"], d.loc["SSL-GRU float32"]
-        key = (f"INT8: {q.size_kb:.0f} KB vs {f.size_kb:.0f} KB, 1 window {q.latency_1_window_ms_median:.2f} vs "
-               f"{f.latency_1_window_ms_median:.2f} ms, ROC-AUC change {float(q.roc_auc_change_vs_ssl_gru_fp32):+.4f}")
-        out.append(["Edge-readiness benchmark", "Done", "LightGBM, SSL-GRU float32, INT8 and ONNX; size and 1-thread latency",
-                    key, "laptop CPU proxy; Raspberry Pi deployment not performed"])
+        o = d.loc["SSL-GRU float32 ONNX"]
+        change = float(q.roc_auc_change_vs_ssl_gru_fp32)
+        key = (f"INT8 vs float32: {q.size_kb:.1f} vs {f.size_kb:.1f} KB; 1 window {q.latency_1_window_ms_median:.2f} "
+               f"vs {f.latency_1_window_ms_median:.2f} ms; test macro ROC-AUC change {change:+.3f}")
+
+        def faster(a, b, col):
+            r = b[col] / a[col]
+            return f"{r:.1f}× faster" if r >= 1 else f"{1 / r:.1f}× slower"
+
+        words = (f"INT8 is {f.size_kb / q.size_kb:.1f}× smaller, "
+                 f"{faster(q, f, 'latency_1_window_ms_median')} on one window and "
+                 f"{faster(q, f, 'latency_batch1024_ms_median')} on a batch of 1024, and "
+                 f"{'loses' if change < 0 else 'gains'} ROC-AUC")
+        v = Path("results/E6_edge/int8_validation.csv")
+        if v.exists():
+            c = pd.read_csv(v).query("quantised == 'GRU and linear head'").change
+            words += f" (validation change {c.min():+.3f} to {c.max():+.3f} over 3 seeds)"
+        words += (f". ONNX float32 keeps ROC-AUC and is {faster(o, f, 'latency_1_window_ms_median')} on one window, "
+                  f"{faster(o, f, 'latency_batch1024_ms_median')} on a batch of 1024. Laptop CPU proxy; Raspberry Pi "
+                  f"deployment not performed")
+        out.append(["Edge-readiness benchmark", "Done",
+                    "LightGBM, SSL-GRU float32, INT8 and ONNX; size and 1-thread latency (median of 200 runs)",
+                    key, words])
     else:
         out.append(["Edge-readiness benchmark", "Not done",
                     "Code written (celia/edge.py); quantisation and ONNX export tried on an untrained GRU only", "n/a",
@@ -303,8 +322,9 @@ def status_rows() -> list:
     a = stat("E6_ssm", "selective_ssm", "macro", "roc_auc")
     b = stat("E2_gap0", "scratch_gru", "macro", "roc_auc")
     n = read("results/E6_ssm/selective_ssm/seed0/metrics.json")
-    out.append(["Mamba-style selective state-space model", _status(a[2] if a else 0, 3),
-                (f"{LABEL['selective_ssm']}, {n['n_params']:,} parameters, same protocol as the GRU" if n else
+    out.append(["Mamba-style selective state-space model", _status(a[2] if a else 0, 2),
+                (f"{LABEL['selective_ssm']}, {n['n_params']:,} parameters, same protocol as the GRU, {a[2]} seeds "
+                 f"(3 originally planned)" if n else
                  f"{LABEL['selective_ssm']}: code written, 1-epoch smoke run only"),
                 f"test macro ROC-AUC {txt(a)}, lift {txt(stat('E6_ssm', 'selective_ssm', 'macro', 'lift'), 2)}" if a else "n/a",
                 versus(a, b, "SSM", "scratch GRU") if a else "no result"])
@@ -318,7 +338,8 @@ def status_rows() -> list:
         va = (v["val_macro_pr_auc_mean"], v["val_macro_pr_auc_sd"], v["n_seeds"])
         vo = (o["val_macro_pr_auc_mean"], o["val_macro_pr_auc_sd"], o["n_seeds"])
         out.append(["Bio-informed self-supervised pretraining", "Done" if len(nv) == 3 and min(nv.values()) >= 3 else "Partly",
-                    f"3 pretraining variants (seeds {nv}); chosen on validation: {sel['best']}",
+                    f"{len(nv)} pretraining variant(s) (seeds: " + ", ".join(f"{k} {n}" for k, n in nv.items()) +
+                    f"); {sel['best']} chosen by the rule: {sel['rule']}",
                     f"val macro PR-AUC {txt(va, 4)} (original SSL {txt(vo, 4)}); test macro ROC-AUC {txt(a)}",
                     f"validation: {versus(va, vo, 'bio', 'next-frame SSL', 4)}; test: {versus(a, b, 'bio', 'next-frame SSL')}"])
     else:
@@ -329,7 +350,7 @@ def status_rows() -> list:
     b = stat("E2_gap0", "scratch_gru", "macro", "roc_auc")
     n = read("results/E6_ode/ode_rnn/seed0/metrics.json")
     out.append(["Neural ODE", _status(a[2] if a else 0, 2),
-                (f"{LABEL['ode_rnn']}, RK4 one step per frame, {n['n_params']:,} parameters" if n else
+                (f"{LABEL['ode_rnn']}, RK4 one step per frame, {n['n_params']:,} parameters, {a[2]} seed(s)" if n else
                  f"{LABEL['ode_rnn']}: code written, 1-epoch smoke run only"),
                 f"test macro ROC-AUC {txt(a)}, lift {txt(stat('E6_ode', 'ode_rnn', 'macro', 'lift'), 2)}" if a else "n/a",
                 versus(a, b, "ODE-RNN", "scratch GRU") if a else "no result"])
@@ -416,11 +437,24 @@ def future_work_section(add) -> None:
         d = pd.read_csv(e).fillna("")
         add("**Edge-readiness table — laptop CPU proxy; Raspberry Pi deployment not performed** (1 thread, median of "
             "200 runs, from raw window to score)\n")
-        add(md_table(["Model", "Size (KB)", "1 window (ms)", "Batch of 1024 (ms)", "Test macro ROC-AUC", "Change vs float32"],
-                     [[r.model, r.size_kb, r.latency_1_window_ms_median, r.latency_batch1024_ms_median,
+        add(md_table(["Model", "Size (KB)", "1 window (ms), median / p95", "Batch of 1024 (ms), median / p95",
+                      "Test macro ROC-AUC (3 seeds)", "Change vs float32"],
+                     [[r.model, r.size_kb,
+                       f"{r.latency_1_window_ms_median:.3f} / {r.latency_1_window_ms_p95:.3f}",
+                       f"{r.latency_batch1024_ms_median:.1f} / {r.latency_batch1024_ms_p95:.1f}",
                        f"{r.test_macro_roc_auc_mean:.4f} ± {r.test_macro_roc_auc_sd:.4f}",
-                       r.roc_auc_change_vs_ssl_gru_fp32 if r.roc_auc_change_vs_ssl_gru_fp32 != "" else "–"]
+                       f"{round(float(r.roc_auc_change_vs_ssl_gru_fp32), 4) + 0.0:+.4f}"
+                       if r.roc_auc_change_vs_ssl_gru_fp32 != "" else "–"]
                       for r in d.itertuples()]))
+        add("\nSize and latency use the seed-0 models. LightGBM latency includes feature computation, GRU latency "
+            "includes input normalisation. Other applications were open on the laptop during timing, so the 95th "
+            "percentiles are well above some medians.")
+        v = Path("results/E6_edge/int8_validation.csv")
+        if v.exists():
+            c = pd.read_csv(v)
+            g = c.groupby("quantised").change.mean()
+            add(f"- Cross-check on validation windows (`int8_validation.csv`, engine `{c.engine.iat[0]}`): mean change "
+                f"in macro ROC-AUC " + ", ".join(f"{k} {round(x, 4) + 0.0:+.4f}" for k, x in g.items()) + ".")
         add("")
     sel = read("results/E6_biossl/val_selection.json")
     if sel:

@@ -1,0 +1,5 @@
+model,format,size_kb,latency_1_window_ms_median,latency_1_window_ms_p95,latency_batch1024_ms_median,latency_batch1024_ms_p95,test_macro_roc_auc_mean,test_macro_roc_auc_sd,roc_auc_change_vs_ssl_gru_fp32,max_abs_logit_diff_vs_fp32,note
+Improved LightGBM,LightGBM text model,309.5,0.3764,1.0954,8.902,14.415,0.79265,0.0019,,,laptop CPU proxy; Raspberry Pi deployment not performed
+SSL-GRU float32,PyTorch state_dict,54.9,0.4665,1.0643,19.664,39.535,0.76597,0.0119,0.0,0.0,laptop CPU proxy; Raspberry Pi deployment not performed
+SSL-GRU INT8 (dynamic),PyTorch quantised state_dict,18.7,1.7417,2.7418,15.38,33.305,0.7398,0.00453,-0.026178,3.58,laptop CPU proxy; Raspberry Pi deployment not performed
+SSL-GRU float32 ONNX,"ONNX, onnxruntime",53.8,0.0454,0.0545,29.854,45.608,0.76597,0.0119,-0.0,2.86e-06,laptop CPU proxy; Raspberry Pi deployment not performed

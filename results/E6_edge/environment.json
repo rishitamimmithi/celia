@@ -1,0 +1,10 @@
+{
+ "label": "laptop CPU proxy; Raspberry Pi deployment not performed",
+ "processor": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+ "system": "Windows-11-10.0.26200-SP0",
+ "threads": 1,
+ "timed_runs": 200,
+ "warmup": 20,
+ "torch": "2.15.0+cpu",
+ "logical_cpus": 12
+}

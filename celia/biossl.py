@@ -128,7 +128,10 @@ def run(variant: str, seed: int, smoke: bool = False) -> None:
 
 
 def final() -> dict:
-    """Choose the variant with the highest mean validation macro PR-AUC, then compute its test metrics (once)."""
+    """Choose the variant on validation macro PR-AUC, then compute its test metrics (once).
+
+    Variants are compared on the seeds that every variant has, so that a variant given extra seeds afterwards is
+    still ranked on the same footing as the others."""
     def table(dirs):
         runs = [json.loads(p.read_text()) for p in dirs]
         pa = np.array([r["val"]["macro_pr_auc"] for r in runs])
@@ -140,15 +143,19 @@ def final() -> dict:
                     **{f"val_pr_auc_{m}": float(np.mean([r["val"]["per_marker"][m]["pr_auc"] for r in runs]))
                        for m in MARKERS})
 
-    rows = {}
+    rows, found = {}, {}
     for v in VARIANTS:
         files = sorted((ROOT_DIR / "variants" / v).glob("seed*/val.json"))
         if files:
             rows[v] = table(files)
-    best = max(rows, key=lambda v: rows[v]["val_macro_pr_auc_mean"])
+            found[v] = {p.parent.name: p for p in files}
+    common = sorted(set.intersection(*(set(f) for f in found.values())))
+    score = {v: table([found[v][s] for s in common])["val_macro_pr_auc_mean"] for v in found}
+    best = max(score, key=score.get)
     rows["ssl_next_frame (original)"] = table(sorted(Path("results/E5_improve/variants/ssl_base")
                                                      .glob("seed*/val.json")))
-    sel = dict(best=best, rule="highest mean validation macro PR-AUC among the bio-informed variants", val=rows)
+    rule = f"highest mean validation macro PR-AUC over the seeds shared by all variants run ({', '.join(common)})"
+    sel = dict(best=best, rule=rule, selection_scores=score, val=rows)
     (ROOT_DIR / "val_selection.json").write_text(json.dumps(sel, indent=1))
     for d in sorted((ROOT_DIR / "variants" / best).glob("seed*")):
         s = dict(np.load(d / "scores.npz"))

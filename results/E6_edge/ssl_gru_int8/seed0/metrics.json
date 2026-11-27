@@ -1,0 +1,66 @@
+{
+ "experiment": "E6_edge",
+ "model": "ssl_gru_int8",
+ "seed": 0,
+ "gap": 0,
+ "label_policy": "clean",
+ "censor": true,
+ "hist": 20,
+ "horizon": 3,
+ "note": "INT8 dynamic quantisation; laptop CPU proxy; Raspberry Pi deployment not performed",
+ "test": {
+  "overall": {
+   "n_windows": 97541,
+   "n_pos": 2042,
+   "pos_rate": 0.020934786397514893,
+   "roc_auc": 0.8566504775642154,
+   "pr_auc": 0.15052723339803714,
+   "pr_auc_lift": 7.190292298177248,
+   "brier_platt": 0.018809528215961095,
+   "brier_ref": 0.020498388227558544,
+   "bss_platt": 0.08238989294421228,
+   "brier_raw": 0.13849024024654893,
+   "bss_raw": -5.756152664742646
+  },
+  "per_marker": {
+   "lyso": {
+    "n_windows": 18392,
+    "n_pos": 1375,
+    "pos_rate": 0.07476076555023924,
+    "roc_auc": 0.7717597482731173,
+    "pr_auc": 0.1896309124329253,
+    "pr_auc_lift": 2.5365030847028085,
+    "brier_platt": 0.06449782000823323,
+    "brier_ref": 0.07192359852636944,
+    "bss_platt": 0.10324536967395603,
+    "brier_raw": 0.44371562402336273
+   },
+   "ros": {
+    "n_windows": 51415,
+    "n_pos": 231,
+    "pos_rate": 0.0044928522804629,
+    "roc_auc": 0.6988770418650849,
+    "pr_auc": 0.012461587104419783,
+    "pr_auc_lift": 2.7736471903625244,
+    "brier_platt": 0.004499429158140912,
+    "brier_ref": 0.004789804138646591,
+    "bss_platt": 0.06062356040047334,
+    "brier_raw": 0.053538400462108796
+   },
+   "tmrm": {
+    "n_windows": 27734,
+    "n_pos": 436,
+    "pos_rate": 0.015720775942885987,
+    "roc_auc": 0.7571366168573697,
+    "pr_auc": 0.08416669801295724,
+    "pr_auc_lift": 5.3538513823196245,
+    "brier_platt": 0.015039955864852551,
+    "brier_ref": 0.015516935249830062,
+    "bss_platt": 0.030739277911386198,
+    "brier_raw": 0.09356680994777591
+   }
+  },
+  "base_rate_used": 0.022301209301753534,
+  "brier_constant": 0.020498388227558544
+ }
+}

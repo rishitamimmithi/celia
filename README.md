@@ -38,8 +38,10 @@ python scripts/e5_figs.py            # figures/improvement_bars.png
 # second cell line and further models (results/E6_*)
 python -m celia.a549 split           # once: splits/a549_split_v1.json (already in the repository)
 python -m celia.a549 check           # A549 format checks and counts
-python scripts/run_e6.py --workers 2 --threads 2 --stop 23:00   # queue in scripts/e6_jobs.py; resumable
+python scripts/run_e6.py --workers 1 --threads 2 --stop 23:00   # queue in scripts/e6_jobs.py; resumable
 python -m celia.fusion               # learned fusion (needs the E5 scores)
+python -m celia.edge                 # size / latency / INT8 / ONNX benchmark (laptop CPU proxy)
+python scripts/edge_val_check.py     # INT8 effect on validation windows
 python -m celia.biossl final         # choose the bio-informed pretraining on validation, test it once
 python scripts/a549_alignment.py     # event-time convention check across cell lines
 python scripts/e6_report.py          # a549_transfer.png, future_work_results.png, A549 table

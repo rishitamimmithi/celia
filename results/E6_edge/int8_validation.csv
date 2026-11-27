@@ -1,0 +1,10 @@
+seed,quantised,engine,val_macro_roc_auc_float32,val_macro_roc_auc_int8,change,mean_abs_logit_diff,logit_correlation
+0,GRU and linear head,onednn,0.778809,0.757601,-0.021208,0.325516,0.933052
+0,GRU only,onednn,0.778809,0.757582,-0.021226,0.325704,0.933054
+0,linear head only,onednn,0.778809,0.778816,0.000007,0.004626,0.999996
+1,GRU and linear head,onednn,0.771809,0.755067,-0.016742,0.276652,0.926650
+1,GRU only,onednn,0.771809,0.755000,-0.016809,0.276006,0.926698
+1,linear head only,onednn,0.771809,0.771775,-0.000034,0.003268,0.999994
+2,GRU and linear head,onednn,0.790412,0.760035,-0.030377,0.449794,0.876749
+2,GRU only,onednn,0.790412,0.760054,-0.030358,0.449562,0.876765
+2,linear head only,onednn,0.790412,0.790401,-0.000011,0.004317,0.999992

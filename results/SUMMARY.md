@@ -2,7 +2,7 @@
 
 Predicting whether an annotated single-cell event (LMP / MOMP / oxidative burst) occurs in the next 30 minutes from the preceding 200 minutes of a fluorescence trace. Huh7 cells, Zenodo 1418377.
 
-> **Run status:** Old-label sensitivity runs finished (6 of 6). Improvement round: the machine was suspended for about 90 minutes, so SSL-GRU z-score variants, the 30-frame history, and the improved GRU and ensemble at gaps 30/60 min were not run (details in section 3b). Future-work round: the experiment queue was stopped at about 13:18 (laptop critically low on memory) before all A549 reference seeds and the later items had run (details in section 3c).
+> **Run status:** Old-label sensitivity runs finished (6 of 6). Improvement round: the machine was suspended for about 90 minutes, so SSL-GRU z-score variants, the 30-frame history, and the improved GRU and ensemble at gaps 30/60 min were not run (details in section 3b). Future-work round: the first queue was stopped at about 13:18 (laptop critically low on memory); it was resumed at about 14:30 with one job at a time and a revised priority order (section 3c shows what has run).
 
 ## 1. Dataset and labels
 
@@ -267,12 +267,12 @@ Split `split_v1` (A549: its own unit split made the same way), clean labels, cen
 
 | # | Item | Status | What was run | Key number | Result in words |
 |---|---|---|---|---|---|
-| 1 | Multi-cell-line validation (A549) | Partly | A549 loaded and checked; Huh7 models scored on all A549 windows (9/9 runs); A549-trained reference (6/9 runs; seeds: LightGBM (improved) 3, SSL-GRU 1, Scratch GRU 2) | Huh7→A549 macro ROC-AUC, best LightGBM (improved): 0.748 ± 0.001; same A549 test units: transfer 0.739 ± 0.001 vs trained on A549 0.777 ± 0.000 | on Huh7 itself the same model reaches 0.793 ± 0.002; on the same test units the transferred model is lower than A549 training (Δ -0.038, seed SD 0.001). Not finished: the queue was stopped at about 13:18 because the laptop ran critically low on memory |
+| 1 | Multi-cell-line validation (A549) | Partly | A549 loaded and checked; Huh7 models scored on all A549 windows (9/9 runs); A549-trained reference (6/9 runs; seeds: LightGBM (improved) 3, SSL-GRU 1, Scratch GRU 2) | Huh7→A549 macro ROC-AUC, best LightGBM (improved): 0.748 ± 0.001; same A549 test units: transfer 0.739 ± 0.001 vs trained on A549 0.777 ± 0.000 | on Huh7 itself the same model reaches 0.793 ± 0.002; on the same test units the transferred model is lower than A549 training (Δ -0.038, seed SD 0.001) |
 | 2 | Adaptive (learned) fusion | Done | Per-marker logistic regression on improved LightGBM + SSL-GRU scores, fitted on validation | test macro ROC-AUC 0.795 ± 0.001, lift 4.34 ± 0.19 | ROC-AUC: only marginally above LightGBM alone (Δ +0.0020, about one seed SD 0.0019): treat as comparable; only marginally above rank average (Δ +0.0064, about one seed SD 0.0055): treat as comparable. Lift: comparable to LightGBM alone (Δ +0.16, seed SD 0.19). Validation macro PR-AUC 0.1113 ± 0.0017 (out of fold) vs 0.1129 ± 0.0013 for LightGBM alone, so validation does not favour the stack |
-| 3 | Edge-readiness benchmark | Not done | Code written (celia/edge.py); quantisation and ONNX export tried on an untrained GRU only | n/a | no size, latency or accuracy numbers; laptop CPU proxy planned, Raspberry Pi deployment not performed. Not finished: the queue was stopped at about 13:18 because the laptop ran critically low on memory |
-| 4 | Mamba-style selective state-space model | Not done | Selective-SSM (Mamba-style, not official Mamba-2): code written, 1-epoch smoke run only | n/a | no result. Not finished: the queue was stopped at about 13:18 because the laptop ran critically low on memory |
-| 5 | Bio-informed self-supervised pretraining | Not done | Code written (3 pretraining variants), 1-epoch smoke run only | n/a | no result. Not finished: the queue was stopped at about 13:18 because the laptop ran critically low on memory |
-| 6 | Neural ODE | Not done | ODE-RNN (continuous-time GRU): code written, 1-epoch smoke run only | n/a | no result. Not finished: the queue was stopped at about 13:18 because the laptop ran critically low on memory |
+| 3 | Edge-readiness benchmark | Done | LightGBM, SSL-GRU float32, INT8 and ONNX; size and 1-thread latency (median of 200 runs) | INT8 vs float32: 18.7 vs 54.9 KB; 1 window 1.74 vs 0.47 ms; test macro ROC-AUC change -0.026 | INT8 is 2.9× smaller, 3.7× slower on one window and 1.3× faster on a batch of 1024, and loses ROC-AUC (validation change -0.030 to -0.017 over 3 seeds). ONNX float32 keeps ROC-AUC and is 10.3× faster on one window, 1.5× slower on a batch of 1024. Laptop CPU proxy; Raspberry Pi deployment not performed |
+| 4 | Mamba-style selective state-space model | Not done | Selective-SSM (Mamba-style, not official Mamba-2): code written, 1-epoch smoke run only | n/a | no result |
+| 5 | Bio-informed self-supervised pretraining | Not done | Code written (3 pretraining variants), 1-epoch smoke run only | n/a | no result |
+| 6 | Neural ODE | Not done | ODE-RNN (continuous-time GRU): code written, 1-epoch smoke run only | n/a | no result |
 | 7 | Full end-to-end CELIA integration | Not done | Not attempted | n/a | future work: needs every component validated first |
 | 8 | Physical Raspberry Pi deployment | Not done | Not attempted | n/a | future work: no hardware; the edge benchmark is a laptop-CPU proxy |
 | 9 | Official Mamba-2 | Not done | Not attempted | n/a | future work: needs CUDA kernels; the selective SSM above is a Mamba-style substitute |
@@ -349,6 +349,18 @@ Split `split_v1` (A549: its own unit split made the same way), clean labels, cen
 
 - The Huh7 weights were not stored in the earlier runs, so the three transfer models were retrained with the same code and seeds (two CPU threads instead of four for the GRUs). Largest absolute change in validation macro PR-AUC against the original runs: gru_base 0.0000, lgb_rich_z_marker 0.0000, ssl_base 0.0000.
 
+**Edge-readiness table — laptop CPU proxy; Raspberry Pi deployment not performed** (1 thread, median of 200 runs, from raw window to score)
+
+| Model | Size (KB) | 1 window (ms), median / p95 | Batch of 1024 (ms), median / p95 | Test macro ROC-AUC (3 seeds) | Change vs float32 |
+|---|---|---|---|---|---|
+| Improved LightGBM | 309.5 | 0.376 / 1.095 | 8.9 / 14.4 | 0.7926 ± 0.0019 | – |
+| SSL-GRU float32 | 54.9 | 0.467 / 1.064 | 19.7 / 39.5 | 0.7660 ± 0.0119 | +0.0000 |
+| SSL-GRU INT8 (dynamic) | 18.7 | 1.742 / 2.742 | 15.4 / 33.3 | 0.7398 ± 0.0045 | -0.0262 |
+| SSL-GRU float32 ONNX | 53.8 | 0.045 / 0.054 | 29.9 / 45.6 | 0.7660 ± 0.0119 | +0.0000 |
+
+Size and latency use the seed-0 models. LightGBM latency includes feature computation, GRU latency includes input normalisation. Other applications were open on the laptop during timing, so the 95th percentiles are well above some medians.
+- Cross-check on validation windows (`int8_validation.csv`, engine `onednn`): mean change in macro ROC-AUC GRU and linear head -0.0228, GRU only -0.0228, linear head only +0.0000.
+
 ## 4. Takeaways
 
 - **The marker mix inflates pooled scores.** A model that only knows the marker reaches pooled ROC-AUC 0.789 but exactly 0.5 within every marker. Per-marker and macro-averaged results are the numbers to compare; the learned models reach macro ROC-AUC 0.77â€“0.78 at gap 0, against 0.68 for the slope rule.
@@ -358,6 +370,7 @@ Split `split_v1` (A549: its own unit split made the same way), clean labels, cen
 - **Predicting further ahead is harder.** Moving the horizon 30 and 60 min into the future lowers macro ROC-AUC by about 7â€“11% and macro lift by about 26â€“37% for all learned models, but every learned model stays above the marker prior and the slope rule up to 60 min. The ranking of models is not clearly different across gaps given the seed spread.
 - **Improvement round (chosen on validation).** Per-window z-scoring did not help the GRUs, marker input and richer features helped LightGBM a little, and the best neural variant on validation is the original SSL-GRU. The improved LightGBM is the best model by validation and is above the original LightGBM by a small margin (more than the seed SD, 3 seeds, 54 test units). See section 3b.
 - **Second cell line (A549).** Huh7-trained models keep ranking signal on A549 without retraining. Compared with their Huh7 test results, Lyso holds up while TMRM and ROS are lower; on the same A549 test units, training on A549 is better for all three markers, most clearly for Lyso. Learned fusion of LightGBM and SSL-GRU is effectively on a par with LightGBM alone. See section 3c.
+- **Edge benchmark (laptop CPU proxy; Raspberry Pi deployment not performed).** INT8 dynamic quantisation shrinks the SSL-GRU about 3Ã— (18.7 vs 54.9 KB) but is slower on a single window and lowers test macro ROC-AUC by 0.026, also visible on validation, so it is not a free gain here. The float32 ONNX export keeps accuracy and is the fastest for a single window.
 
 ## 5. Limitations
 
