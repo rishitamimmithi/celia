@@ -1,0 +1,10 @@
+variant,seed,val_macro_pr_auc_original,val_macro_pr_auc_recreated,difference
+lgb_rich_z_marker,0,0.113042,0.113042,0.000000
+lgb_rich_z_marker,1,0.114131,0.114131,0.000000
+lgb_rich_z_marker,2,0.111488,0.111488,0.000000
+ssl_base,0,0.098924,0.098924,-0.000000
+ssl_base,1,0.097000,0.097000,0.000000
+ssl_base,2,0.108561,0.108560,-0.000000
+gru_base,0,0.105370,0.105370,0.000000
+gru_base,1,0.094157,0.094157,-0.000000
+gru_base,2,0.099878,0.099878,0.000000

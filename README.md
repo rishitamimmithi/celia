@@ -8,8 +8,9 @@ pretraining, LightGBM on engineered features, a slope rule and a marker-prior re
 
 ## Data
 
-Zenodo record 1418377 (Murschhauser et al., *Communications Biology* 2019, doi 10.1038/s42003-019-0282-0),
-Huh7 cells only. Event times come from the authors' curve fits (code: Zenodo 1418465,
+Zenodo record 1418377 (Murschhauser et al., *Communications Biology* 2019, doi 10.1038/s42003-019-0282-0).
+Models are developed on Huh7 cells; A549 cells from the same record (`data/Data_A549/`, Lyso, TMRM and ROS)
+are used as a second cell line. Event times come from the authors' curve fits (code: Zenodo 1418465,
 `SoftmatterLMU-RaedlerGroup/cell-event-fit`). The data are not part of this repository; put them in
 `data/Data_Huh7/` (`Raw/` and `Fitted/` folders).
 
@@ -33,6 +34,16 @@ python scripts/run_e5.py --variants gru_base gru_z gru_marker gru_z_marker lgb_b
 python scripts/e5_select.py select   # val_selection.csv, selection.json
 python scripts/e5_select.py final    # test metrics for the chosen variants + ensemble (gap 0)
 python scripts/e5_figs.py            # figures/improvement_bars.png
+
+# second cell line and further models (results/E6_*)
+python -m celia.a549 split           # once: splits/a549_split_v1.json (already in the repository)
+python -m celia.a549 check           # A549 format checks and counts
+python scripts/run_e6.py --workers 2 --threads 2 --stop 23:00   # queue in scripts/e6_jobs.py; resumable
+python -m celia.fusion               # learned fusion (needs the E5 scores)
+python -m celia.biossl final         # choose the bio-informed pretraining on validation, test it once
+python scripts/a549_alignment.py     # event-time convention check across cell lines
+python scripts/e6_report.py          # a549_transfer.png, future_work_results.png, A549 table
+python scripts/report.py && python scripts/make_summary.py
 ```
 
 A single run: `python -m celia.train --config configs/e2_gap0.yaml --model ssl_gru --seed 0`
@@ -46,9 +57,12 @@ A single run: `python -m celia.train --config configs/e2_gap0.yaml --model ssl_g
   `celia/train.py` training and evaluation.
 - `celia/improve.py` improvement variants (per-window z-score, marker input, richer LightGBM features) and
   `scripts/run_e5.py`, `scripts/e5_select.py`, `scripts/e5_figs.py` for running, selecting on validation and plotting.
+- `celia/a549.py` second cell line (variable recording length, windows built on demand, its own unit split);
+  `celia/e6.py` transfer and A549-trained runs; `celia/fusion.py` learned fusion; `celia/edge.py` size/latency
+  benchmark; `celia/arch.py` selective state-space and ODE-RNN cores; `celia/biossl.py` bio-informed pretraining.
 - `configs/` experiment configs (`e2_gap{0,3,6}`, `sens_old_gap0`); `scripts/` runners, report and figure scripts.
 - `splits/split_v1.json` the fixed split of the 270 experimental units (173 train, 43 val, 54 test). It is
-  created once and never regenerated.
+  created once and never regenerated. `splits/a549_split_v1.json` is the corresponding split of the A549 units.
 
 ## Results
 
@@ -60,7 +74,12 @@ A single run: `python -m celia.train --config configs/e2_gap0.yaml --model ssl_g
 - `results/E5_improve/val_selection.csv` validation macro PR-AUC / ROC-AUC of every improvement variant
   (mean ± SD over seeds), `selection.json` the chosen variants; test metrics only for the chosen ones in
   `results/E5_improve*/<model>/seed<N>/metrics.json` (models `improved_gru`, `improved_lgbm`, `improved_ensemble`).
-- `figures/` `improvement_bars.png`, `per_marker_bars.png`, `gap_sweep.png`, `gap_sweep_per_marker.png`, `label_check.png`,
+- `results/E6_a549_transfer/` (Huh7 models on A549, no retraining), `E6_a549_ref/` (trained on A549),
+  `E6_fusion/`, `E6_edge/edge_table.csv` (**laptop CPU proxy; Raspberry Pi deployment not performed**),
+  `E6_ssm/` (Selective-SSM, Mamba-style, not official Mamba-2), `E6_biossl/`, `E6_ode/`.
+  The status table in section 3c of the summary says which of these have been run; folders for unfinished items
+  do not exist yet.
+- `figures/` `a549_transfer.png`, `future_work_results.png`, `a549_event_alignment.png`, `improvement_bars.png`, `per_marker_bars.png`, `gap_sweep.png`, `gap_sweep_per_marker.png`, `label_check.png`,
   `pipeline_diagram.png`, `dataset_stats.png`.
 
 ## Evaluation protocol

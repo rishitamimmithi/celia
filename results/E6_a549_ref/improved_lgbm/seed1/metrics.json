@@ -1,0 +1,97 @@
+{
+ "experiment": "E6_a549_ref",
+ "model": "improved_lgbm",
+ "seed": 1,
+ "gap": 0,
+ "label_policy": "clean",
+ "censor": true,
+ "hist": 20,
+ "horizon": 3,
+ "train_cell_line": "A549",
+ "test_cell_line": "A549",
+ "split_file": "splits/a549_split_v1.json",
+ "smoke": false,
+ "best_epoch": 313,
+ "n_params": null,
+ "val": {
+  "per_marker": {
+   "lyso": {
+    "roc_auc": 0.8290032395549702,
+    "pr_auc": 0.16079607300140566,
+    "n_pos": 3247
+   },
+   "tmrm": {
+    "roc_auc": 0.765664758043487,
+    "pr_auc": 0.10896176671169629,
+    "n_pos": 2786
+   },
+   "ros": {
+    "roc_auc": 0.7734714006316228,
+    "pr_auc": 0.0654053997342496,
+    "n_pos": 2025
+   }
+  },
+  "macro_pr_auc": 0.11172107981578384,
+  "macro_roc_auc": 0.7893797994100268,
+  "overall": {
+   "roc_auc": 0.804525671710067,
+   "pr_auc": 0.12155653132023363
+  }
+ },
+ "test": {
+  "overall": {
+   "n_windows": 340176,
+   "n_pos": 9606,
+   "pos_rate": 0.028238323691265697,
+   "roc_auc": 0.7984326739501196,
+   "pr_auc": 0.11595980256829368,
+   "pr_auc_lift": 4.106469060844459,
+   "brier_platt": 0.02616573444615584,
+   "brier_ref": 0.02744163625147058,
+   "bss_platt": 0.04649510669198387,
+   "brier_raw": 0.18540966233526124,
+   "bss_raw": -5.75650900100118
+  },
+  "per_marker": {
+   "lyso": {
+    "n_windows": 125954,
+    "n_pos": 3730,
+    "pos_rate": 0.029613986058402274,
+    "roc_auc": 0.8302439734437399,
+    "pr_auc": 0.1407368255247819,
+    "pr_auc_lift": 4.7523769764472865,
+    "brier_platt": 0.02697802692780269,
+    "brier_ref": 0.02874193306541041,
+    "bss_platt": 0.061370476842787514,
+    "brier_raw": 0.1820510886905895
+   },
+   "ros": {
+    "n_windows": 130381,
+    "n_pos": 2270,
+    "pos_rate": 0.017410512267891795,
+    "roc_auc": 0.7534649175548035,
+    "pr_auc": 0.057459312011425887,
+    "pr_auc_lift": 3.300265444652739,
+    "brier_platt": 0.016779344537787965,
+    "brier_ref": 0.01720702561437035,
+    "bss_platt": 0.024855026439038364,
+    "brier_raw": 0.12827733500605087
+   },
+   "tmrm": {
+    "n_windows": 83841,
+    "n_pos": 3606,
+    "pos_rate": 0.0430099831824525,
+    "roc_auc": 0.7469534981148173,
+    "pr_auc": 0.12281227352436445,
+    "pr_auc_lift": 2.855436446077715,
+    "brier_platt": 0.039542190063450076,
+    "brier_ref": 0.04140403155416004,
+    "bss_platt": 0.044967637711185504,
+    "brier_raw": 0.27930162157180133
+   }
+  },
+  "base_rate_used": 0.02739246016942707,
+  "brier_constant": 0.02744163625147058
+ },
+ "runtime_sec": 70.7
+}

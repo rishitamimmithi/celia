@@ -2,7 +2,7 @@
 
 Predicting whether an annotated single-cell event (LMP / MOMP / oxidative burst) occurs in the next 30 minutes from the preceding 200 minutes of a fluorescence trace. Huh7 cells, Zenodo 1418377.
 
-> **Run status:** Old-label sensitivity runs finished (6 of 6). Improvement round: the machine was suspended for about 90 minutes, so SSL-GRU z-score variants, the 30-frame history, and the improved GRU and ensemble at gaps 30/60 min were not run (details in section 3b).
+> **Run status:** Old-label sensitivity runs finished (6 of 6). Improvement round: the machine was suspended for about 90 minutes, so SSL-GRU z-score variants, the 30-frame history, and the improved GRU and ensemble at gaps 30/60 min were not run (details in section 3b). Future-work round: the experiment queue was stopped at about 13:18 (laptop critically low on memory) before all A549 reference seeds and the later items had run (details in section 3c).
 
 ## 1. Dataset and labels
 
@@ -261,6 +261,94 @@ Chosen on validation: neural **ssl_base**, LightGBM **lgb_rich_z_marker**, and t
 
 **Evaluation hygiene:** test scores of every variant were written to disk when the variant was trained, but test metrics were computed only for the variants chosen on validation (`scripts/e5_select.py final`), once.
 
+## 3c. Future work from the previous evaluation: status
+
+Split `split_v1` (A549: its own unit split made the same way), clean labels, censored windows, gap 0. Choices were made on validation macro PR-AUC only; each final model was scored on test once. "Comparable" means the difference is within the larger seed SD; no significance is claimed.
+
+| # | Item | Status | What was run | Key number | Result in words |
+|---|---|---|---|---|---|
+| 1 | Multi-cell-line validation (A549) | Partly | A549 loaded and checked; Huh7 models scored on all A549 windows (9/9 runs); A549-trained reference (6/9 runs; seeds: LightGBM (improved) 3, SSL-GRU 1, Scratch GRU 2) | Huh7→A549 macro ROC-AUC, best LightGBM (improved): 0.748 ± 0.001; same A549 test units: transfer 0.739 ± 0.001 vs trained on A549 0.777 ± 0.000 | on Huh7 itself the same model reaches 0.793 ± 0.002; on the same test units the transferred model is lower than A549 training (Δ -0.038, seed SD 0.001). Not finished: the queue was stopped at about 13:18 because the laptop ran critically low on memory |
+| 2 | Adaptive (learned) fusion | Done | Per-marker logistic regression on improved LightGBM + SSL-GRU scores, fitted on validation | test macro ROC-AUC 0.795 ± 0.001, lift 4.34 ± 0.19 | ROC-AUC: only marginally above LightGBM alone (Δ +0.0020, about one seed SD 0.0019): treat as comparable; only marginally above rank average (Δ +0.0064, about one seed SD 0.0055): treat as comparable. Lift: comparable to LightGBM alone (Δ +0.16, seed SD 0.19). Validation macro PR-AUC 0.1113 ± 0.0017 (out of fold) vs 0.1129 ± 0.0013 for LightGBM alone, so validation does not favour the stack |
+| 3 | Edge-readiness benchmark | Not done | Code written (celia/edge.py); quantisation and ONNX export tried on an untrained GRU only | n/a | no size, latency or accuracy numbers; laptop CPU proxy planned, Raspberry Pi deployment not performed. Not finished: the queue was stopped at about 13:18 because the laptop ran critically low on memory |
+| 4 | Mamba-style selective state-space model | Not done | Selective-SSM (Mamba-style, not official Mamba-2): code written, 1-epoch smoke run only | n/a | no result. Not finished: the queue was stopped at about 13:18 because the laptop ran critically low on memory |
+| 5 | Bio-informed self-supervised pretraining | Not done | Code written (3 pretraining variants), 1-epoch smoke run only | n/a | no result. Not finished: the queue was stopped at about 13:18 because the laptop ran critically low on memory |
+| 6 | Neural ODE | Not done | ODE-RNN (continuous-time GRU): code written, 1-epoch smoke run only | n/a | no result. Not finished: the queue was stopped at about 13:18 because the laptop ran critically low on memory |
+| 7 | Full end-to-end CELIA integration | Not done | Not attempted | n/a | future work: needs every component validated first |
+| 8 | Physical Raspberry Pi deployment | Not done | Not attempted | n/a | future work: no hardware; the edge benchmark is a laptop-CPU proxy |
+| 9 | Official Mamba-2 | Not done | Not attempted | n/a | future work: needs CUDA kernels; the selective SSM above is a Mamba-style substitute |
+
+**Cross-cell-line results (macro-average and per marker)**
+
+*ROC-AUC*
+
+| Model | Train → test | Lyso | TMRM | ROS | Macro-avg |
+|---|---|---|---|---|---|
+| LightGBM (improved) | Huh7 → Huh7 | 0.762 ± 0.000 | 0.786 ± 0.004 | 0.830 ± 0.002 | 0.793 ± 0.002 |
+| LightGBM (improved) | Huh7 → A549 (all windows) | 0.780 ± 0.003 | 0.719 ± 0.001 | 0.744 ± 0.001 | 0.748 ± 0.001 |
+| LightGBM (improved) | Huh7 → A549 (A549 test units) | 0.767 ± 0.004 | 0.719 ± 0.001 | 0.732 ± 0.001 | 0.739 ± 0.001 |
+| LightGBM (improved) | A549 → A549 (A549 test units) | 0.830 ± 0.000 | 0.747 ± 0.001 | 0.753 ± 0.000 | 0.777 ± 0.000 |
+| SSL-GRU | Huh7 → Huh7 | 0.769 ± 0.006 | 0.742 ± 0.024 | 0.787 ± 0.016 | 0.766 ± 0.012 |
+| SSL-GRU | Huh7 → A549 (all windows) | 0.773 ± 0.001 | 0.709 ± 0.004 | 0.726 ± 0.009 | 0.736 ± 0.002 |
+| SSL-GRU | Huh7 → A549 (A549 test units) | 0.754 ± 0.001 | 0.708 ± 0.005 | 0.721 ± 0.010 | 0.728 ± 0.002 |
+| SSL-GRU | A549 → A549 (A549 test units) | 0.821 | 0.738 | 0.740 | 0.766 |
+| Scratch GRU | Huh7 → Huh7 | 0.766 ± 0.005 | 0.749 ± 0.027 | 0.782 ± 0.026 | 0.766 ± 0.019 |
+| Scratch GRU | Huh7 → A549 (all windows) | 0.767 ± 0.010 | 0.711 ± 0.011 | 0.733 ± 0.008 | 0.737 ± 0.009 |
+| Scratch GRU | Huh7 → A549 (A549 test units) | 0.745 ± 0.013 | 0.711 ± 0.007 | 0.725 ± 0.011 | 0.727 ± 0.010 |
+| Scratch GRU | A549 → A549 (A549 test units) | 0.818 ± 0.004 | 0.736 ± 0.002 | 0.735 ± 0.011 | 0.763 ± 0.006 |
+
+*PR-AUC*
+
+| Model | Train → test | Lyso | TMRM | ROS | Macro-avg |
+|---|---|---|---|---|---|
+| LightGBM (improved) | Huh7 → Huh7 | 0.181 ± 0.000 | 0.090 ± 0.002 | 0.020 ± 0.000 | 0.097 ± 0.001 |
+| LightGBM (improved) | Huh7 → A549 (all windows) | 0.079 ± 0.004 | 0.090 ± 0.001 | 0.048 ± 0.000 | 0.072 ± 0.002 |
+| LightGBM (improved) | Huh7 → A549 (A549 test units) | 0.071 ± 0.003 | 0.092 ± 0.002 | 0.048 ± 0.001 | 0.070 ± 0.002 |
+| LightGBM (improved) | A549 → A549 (A549 test units) | 0.141 ± 0.000 | 0.122 ± 0.001 | 0.058 ± 0.001 | 0.107 ± 0.000 |
+| SSL-GRU | Huh7 → Huh7 | 0.186 ± 0.007 | 0.084 ± 0.014 | 0.015 ± 0.003 | 0.095 ± 0.005 |
+| SSL-GRU | Huh7 → A549 (all windows) | 0.077 ± 0.001 | 0.081 ± 0.001 | 0.043 ± 0.002 | 0.067 ± 0.001 |
+| SSL-GRU | Huh7 → A549 (A549 test units) | 0.067 ± 0.001 | 0.083 ± 0.001 | 0.043 ± 0.003 | 0.064 ± 0.001 |
+| SSL-GRU | A549 → A549 (A549 test units) | 0.132 | 0.114 | 0.047 | 0.098 |
+| Scratch GRU | Huh7 → Huh7 | 0.183 ± 0.005 | 0.076 ± 0.009 | 0.014 ± 0.002 | 0.091 ± 0.005 |
+| Scratch GRU | Huh7 → A549 (all windows) | 0.079 ± 0.010 | 0.081 ± 0.004 | 0.044 ± 0.003 | 0.068 ± 0.005 |
+| Scratch GRU | Huh7 → A549 (A549 test units) | 0.067 ± 0.009 | 0.081 ± 0.004 | 0.043 ± 0.004 | 0.064 ± 0.005 |
+| Scratch GRU | A549 → A549 (A549 test units) | 0.128 ± 0.004 | 0.114 ± 0.002 | 0.046 ± 0.004 | 0.096 ± 0.003 |
+
+*PR-AUC lift*
+
+| Model | Train → test | Lyso | TMRM | ROS | Macro-avg |
+|---|---|---|---|---|---|
+| LightGBM (improved) | Huh7 → Huh7 | 2.43 ± 0.00 | 5.70 ± 0.11 | 4.42 ± 0.09 | 4.18 ± 0.05 |
+| LightGBM (improved) | Huh7 → A549 (all windows) | 2.61 ± 0.12 | 2.16 ± 0.03 | 2.77 ± 0.01 | 2.51 ± 0.05 |
+| LightGBM (improved) | Huh7 → A549 (A549 test units) | 2.38 ± 0.11 | 2.13 ± 0.04 | 2.77 ± 0.03 | 2.43 ± 0.05 |
+| LightGBM (improved) | A549 → A549 (A549 test units) | 4.76 ± 0.01 | 2.85 ± 0.01 | 3.33 ± 0.05 | 3.64 ± 0.01 |
+| SSL-GRU | Huh7 → Huh7 | 2.48 ± 0.09 | 5.34 ± 0.90 | 3.28 ± 0.67 | 3.70 ± 0.49 |
+| SSL-GRU | Huh7 → A549 (all windows) | 2.55 ± 0.03 | 1.96 ± 0.02 | 2.49 ± 0.13 | 2.33 ± 0.05 |
+| SSL-GRU | Huh7 → A549 (A549 test units) | 2.25 ± 0.03 | 1.92 ± 0.03 | 2.46 ± 0.15 | 2.21 ± 0.05 |
+| SSL-GRU | A549 → A549 (A549 test units) | 4.47 | 2.64 | 2.72 | 3.28 |
+| Scratch GRU | Huh7 → Huh7 | 2.44 ± 0.06 | 4.84 ± 0.55 | 3.09 ± 0.42 | 3.46 ± 0.34 |
+| Scratch GRU | Huh7 → A549 (all windows) | 2.59 ± 0.32 | 1.96 ± 0.10 | 2.53 ± 0.17 | 2.36 ± 0.16 |
+| Scratch GRU | Huh7 → A549 (A549 test units) | 2.27 ± 0.31 | 1.89 ± 0.08 | 2.45 ± 0.21 | 2.21 ± 0.16 |
+| Scratch GRU | A549 → A549 (A549 test units) | 4.33 ± 0.14 | 2.66 ± 0.04 | 2.66 ± 0.24 | 3.22 ± 0.14 |
+
+**A549 data (markers shared with Huh7: Lyso, TMRM, ROS; clean label policy)**
+
+| Marker | Cells | Event | No event (+Inf) | −Inf | NaN | Kept | Median event time (h): A549 / Huh7 |
+|---|---|---|---|---|---|---|---|
+| Lyso | 13983 | 6843 | 1615 | 2406 | 3119 | 8458 | 11.1 / 7.2 |
+| TMRM | 10406 | 6577 | 517 | 821 | 2491 | 7094 | 10.7 / 13.1 |
+| ROS | 9981 | 4631 | 3101 | 1233 | 1016 | 7732 | 11.2 / 17.6 |
+
+- Same file layout, 7-column STATE files and 10-minute sampling; event frame = hours × 6 − 1. Unlike Huh7, recordings differ in length (frames: number of files — 132: 10, 133: 12, 144: 158, 172: 16, 173: 46, 180: 1652, 181: 50), which the loader now allows.
+- Positive rates differ between the test sets (TMRM: Huh7 1.6%, A549 4.3%), so PR-AUC and lift are comparable only between rows scored on the same windows; ROC-AUC is less affected.
+- 1,354 experimental units; 1,730,093 windows, 47,917 positives. Other markers present only in A549 (casp, pi, psiva, toto, toto3) were not used.
+- Event-time convention: aligned on the fitted event time, the median trace turns down at time 0 in both cell lines for all three markers (`figures/a549_event_alignment.png`).
+- Median raw intensity A549 / Huh7: Lyso 42.7 / 59.5, TMRM 8.6 / 13.8, ROS 10.5 / 9.9.
+- A549 split (`splits/a549_split_v1.json`): train 866 units, 1,104,428 windows, 30,253 positives; val 217 units, 285,489 windows, 8,058 positives; test 271 units, 340,176 windows, 9,606 positives.
+
+- A549-trained GRUs, same 20-epoch cap as on Huh7: best epochs 20, 9, 17; runs at or near the cap may still have been improving.
+
+- The Huh7 weights were not stored in the earlier runs, so the three transfer models were retrained with the same code and seeds (two CPU threads instead of four for the GRUs). Largest absolute change in validation macro PR-AUC against the original runs: gru_base 0.0000, lgb_rich_z_marker 0.0000, ssl_base 0.0000.
+
 ## 4. Takeaways
 
 - **The marker mix inflates pooled scores.** A model that only knows the marker reaches pooled ROC-AUC 0.789 but exactly 0.5 within every marker. Per-marker and macro-averaged results are the numbers to compare; the learned models reach macro ROC-AUC 0.77â€“0.78 at gap 0, against 0.68 for the slope rule.
@@ -269,10 +357,11 @@ Chosen on validation: neural **ssl_base**, LightGBM **lgb_rich_z_marker**, and t
 - **LightGBM on simple engineered features is a strong baseline.** It is higher than the GRUs in ROC-AUC for TMRM and ROS and for the macro average at gap 0 (0.784 vs 0.766), comparable in macro lift (4.00 vs 3.70 Â± 0.49 for SSL-GRU), and slightly lower than the GRUs for Lyso ROC-AUC. Its seed SD is much smaller because it uses far fewer random choices.
 - **Predicting further ahead is harder.** Moving the horizon 30 and 60 min into the future lowers macro ROC-AUC by about 7â€“11% and macro lift by about 26â€“37% for all learned models, but every learned model stays above the marker prior and the slope rule up to 60 min. The ranking of models is not clearly different across gaps given the seed spread.
 - **Improvement round (chosen on validation).** Per-window z-scoring did not help the GRUs, marker input and richer features helped LightGBM a little, and the best neural variant on validation is the original SSL-GRU. The improved LightGBM is the best model by validation and is above the original LightGBM by a small margin (more than the seed SD, 3 seeds, 54 test units). See section 3b.
+- **Second cell line (A549).** Huh7-trained models keep ranking signal on A549 without retraining. Compared with their Huh7 test results, Lyso holds up while TMRM and ROS are lower; on the same A549 test units, training on A549 is better for all three markers, most clearly for Lyso. Learned fusion of LightGBM and SSL-GRU is effectively on a par with LightGBM alone. See section 3c.
 
 ## 5. Limitations
 
-- One cell line (Huh7); A549 is available but not used.
+- Model development used Huh7 only; A549 serves as a second cell line from the same study and lab, so it is not an independent external validation.
 - Event labels come from curve fits (a threshold-based breakdown time), not from manual annotation; `-Inf`/`NaN` cells (30%) are excluded, so the evaluation covers cells with a clean fit. The TMRM fit semantics could not be fully reproduced from the published code.
 - Few ROS events: 417 events in 2,538 cells, 231 positive test windows.
 - Roughly 54 test units; neighbouring windows of one cell are strongly correlated, so the effective sample size is far below the window count.
@@ -282,7 +371,8 @@ Chosen on validation: neural **ssl_base**, LightGBM **lgb_rich_z_marker**, and t
 ## 6. Next steps
 
 - More seeds (5 or more) and confidence intervals over test units.
-- Cross-cell-line test on A549 (train on Huh7, evaluate on A549 without retraining).
+- Domain adaptation or per-recording calibration for the Huh7 → A549 transfer; data from another lab.
+- End-to-end CELIA integration (after each component is validated), deployment on a physical Raspberry Pi, and the official Mamba-2 on a CUDA machine.
 - TS2Vec-style contrastive pretraining as a stronger self-supervised baseline than next-frame prediction.
 - Longer gaps (12 frames = 120 min), LSTM and equal-epoch scratch controls, per-unit bootstrap.
 - Write up as a 4-page EMBC 2027 submission.
@@ -291,4 +381,5 @@ Chosen on validation: neural **ssl_base**, LightGBM **lgb_rich_z_marker**, and t
 
 - `results/per_marker_table.csv` (main table), `results/pooled_table.csv`, `*_numeric.csv` (separate mean/SD), `results/<experiment>/<model>/seed<N>/metrics.json` (per run).
 - `figures/per_marker_bars.png`, `gap_sweep.png`, `gap_sweep_per_marker.png`, `label_check.png`, `pipeline_diagram.png`, `dataset_stats.png`.
-- `splits/split_v1.json` (fixed unit split).
+- `splits/split_v1.json` (fixed unit split); `splits/a549_split_v1.json` (A549 units).
+- Future-work round: `results/E6_*/`, `results/E6_a549_transfer/a549_table.csv`, `figures/a549_transfer.png`, `figures/future_work_results.png`, `figures/a549_event_alignment.png`.

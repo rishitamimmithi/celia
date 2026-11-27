@@ -69,6 +69,9 @@ def versus(a, b, name_a, name_b, dec=3):
     d, thr = a[0] - b[0], max(a[1], b[1])
     if abs(d) <= thr:
         return f"comparable to {name_b} (Δ {d:+.{dec}f}, seed SD {thr:.{dec}f})"
+    if abs(d) <= 1.2 * thr:
+        return (f"only marginally {'above' if d > 0 else 'below'} {name_b} (Δ {d:+.4f}, about one seed SD "
+                f"{thr:.4f}): treat as comparable")
     return f"{'higher' if d > 0 else 'lower'} than {name_b} (Δ {d:+.{dec}f}, seed SD {thr:.{dec}f})"
 
 
@@ -144,7 +147,10 @@ def fig_a549(path="figures/a549_transfer.png"):
             ax.axhline(chance, color=report.INK, ls="--", lw=1.4, zorder=1)
             ax.set_xticks(range(4), [NAME[s] for s in SCOPES])
             if r == 0:
-                ax.set_title(LABEL[m], loc="left")
+                n = [stat(e, m, "macro", "roc_auc") for _, e, _ in series]
+                counts = [v[2] if v else 0 for v in n]
+                ax.set_title(f"{LABEL[m]}  (seeds: transfer {counts[0]}, A549-trained {counts[1]})", loc="left",
+                             fontsize=14)
                 ax.set_ylim(0, 1.0)
             else:
                 ax.margins(y=0.14)
@@ -200,7 +206,7 @@ def fig_all(path="figures/future_work_results.png"):
         ax.errorbar([v[0] for v in vals], ys, xerr=[v[1] for v in vals], fmt="none", ecolor=report.INK,
                     elinewidth=1.4, capsize=3, zorder=3)
         for yy, v in zip(ys, vals):
-            ax.annotate(f"{v[0]:.{dec}f} ± {v[1]:.{dec}f}", (v[0] + v[1], yy), xytext=(6, 0),
+            ax.annotate(txt(v, dec), (v[0] + v[1], yy), xytext=(6, 0),
                         textcoords="offset points", va="center", fontsize=11.5)
         ax.axvline(chance, color=report.INK, ls="--", lw=1.4, zorder=1)
         ax.set_xlim(0, max(v[0] + v[1] for v in vals) * 1.22)
@@ -232,6 +238,21 @@ def _status(n, planned):
     return "Done" if n >= planned else ("Partly" if n else "Not done")
 
 
+def fusion_validation() -> str:
+    """Validation macro PR-AUC (the selection metric): stacked (out of fold) against LightGBM alone."""
+    s = [read(f)["val_out_of_fold"]["macro_pr_auc"] for f in
+         sorted(Path("results/E6_fusion/stacked_fusion").glob("seed*/metrics.json"))]
+    l = [read(f)["val"]["macro_pr_auc"] for f in
+         sorted(Path("results/E5_improve/improved_lgbm").glob("seed*/metrics.json"))]
+    if not s or not l:
+        return ""
+    a = (float(np.mean(s)), float(np.std(s, ddof=1)), len(s))
+    b = (float(np.mean(l)), float(np.std(l, ddof=1)), len(l))
+    return (f"Validation macro PR-AUC {txt(a, 4)} (out of fold) vs {txt(b, 4)} for LightGBM alone, so validation "
+            f"does not favour the stack" if a[0] <= b[0] else
+            f"Validation macro PR-AUC {txt(a, 4)} (out of fold) vs {txt(b, 4)} for LightGBM alone")
+
+
 def status_rows() -> list:
     """[item, status, what was run, key number, wording] for the nine items."""
     out = []
@@ -240,16 +261,20 @@ def status_rows() -> list:
     ref = {m: stat("E6_a549_ref", m, "macro", "roc_auc") for m in A549_MODELS}
     ntr, nref = sum(v[2] for v in tr.values() if v), sum(v[2] for v in ref.values() if v)
     st = "Done" if ntr >= 9 and nref >= 9 else ("Partly" if ntr + nref else "Not done")
-    what = f"A549 loaded and checked; Huh7 models scored on all A549 windows ({ntr}/9 runs); A549-trained reference ({nref}/9 runs)"
+    seeds = ", ".join(f"{LABEL[m]} {ref[m][2] if ref[m] else 0}" for m in A549_MODELS)
+    what = (f"A549 loaded and checked; Huh7 models scored on all A549 windows ({ntr}/9 runs); A549-trained "
+            f"reference ({nref}/9 runs; seeds: {seeds})")
     key, words = "n/a", ""
     have = [m for m in A549_MODELS if tr[m]]
     if have:
         best = max(have, key=lambda m: tr[m][0])
         key = f"Huh7→A549 macro ROC-AUC, best {LABEL[best]}: {txt(tr[best])}"
         words = f"on Huh7 itself the same model reaches {txt(stat(HUH7[best], best, 'macro', 'roc_auc'))}"
+        same = stat("E6_a549_transfer", best, "macro", "roc_auc", "test_a549_test_units")
         if ref[best]:
-            key += f"; trained on A549: {txt(ref[best])}"
-            words += "; transfer is " + versus(tr[best], ref[best], "transfer", "A549-trained")
+            key += f"; same A549 test units: transfer {txt(same)} vs trained on A549 {txt(ref[best])}"
+            words += "; on the same test units the transferred model is " + versus(same, ref[best], "transfer",
+                                                                                 "A549 training")
     out.append(["Multi-cell-line validation (A549)", st, what, key, words])
     # 2 fusion
     a = stat("E6_fusion", "stacked_fusion", "macro", "roc_auc")
@@ -258,7 +283,9 @@ def status_rows() -> list:
     out.append(["Adaptive (learned) fusion", _status(a[2] if a else 0, 3),
                 "Per-marker logistic regression on improved LightGBM + SSL-GRU scores, fitted on validation",
                 f"test macro ROC-AUC {txt(a)}, lift {txt(stat('E6_fusion', 'stacked_fusion', 'macro', 'lift'), 2)}",
-                f"{versus(a, l, 'stacked', 'LightGBM alone')}; {versus(a, e, 'stacked', 'rank average')}"])
+                f"ROC-AUC: {versus(a, l, 'stacked', 'LightGBM alone')}; {versus(a, e, 'stacked', 'rank average')}. Lift: "
+                f"{versus(stat('E6_fusion', 'stacked_fusion', 'macro', 'lift'), stat('E5_improve', 'improved_lgbm', 'macro', 'lift'), 'stacked', 'LightGBM alone', 2)}. "
+                f"{fusion_validation()}"])
     # 3 edge
     t = Path("results/E6_edge/edge_table.csv")
     if t.exists():
@@ -269,15 +296,18 @@ def status_rows() -> list:
         out.append(["Edge-readiness benchmark", "Done", "LightGBM, SSL-GRU float32, INT8 and ONNX; size and 1-thread latency",
                     key, "laptop CPU proxy; Raspberry Pi deployment not performed"])
     else:
-        out.append(["Edge-readiness benchmark", "Not done", "", "n/a", ""])
+        out.append(["Edge-readiness benchmark", "Not done",
+                    "Code written (celia/edge.py); quantisation and ONNX export tried on an untrained GRU only", "n/a",
+                    "no size, latency or accuracy numbers; laptop CPU proxy planned, Raspberry Pi deployment not performed"])
     # 4 SSM
     a = stat("E6_ssm", "selective_ssm", "macro", "roc_auc")
     b = stat("E2_gap0", "scratch_gru", "macro", "roc_auc")
     n = read("results/E6_ssm/selective_ssm/seed0/metrics.json")
     out.append(["Mamba-style selective state-space model", _status(a[2] if a else 0, 3),
-                (f"{LABEL['selective_ssm']}, {n['n_params']:,} parameters, same protocol as the GRU" if n else ""),
-                f"test macro ROC-AUC {txt(a)}, lift {txt(stat('E6_ssm', 'selective_ssm', 'macro', 'lift'), 2)}",
-                versus(a, b, "SSM", "scratch GRU")])
+                (f"{LABEL['selective_ssm']}, {n['n_params']:,} parameters, same protocol as the GRU" if n else
+                 f"{LABEL['selective_ssm']}: code written, 1-epoch smoke run only"),
+                f"test macro ROC-AUC {txt(a)}, lift {txt(stat('E6_ssm', 'selective_ssm', 'macro', 'lift'), 2)}" if a else "n/a",
+                versus(a, b, "SSM", "scratch GRU") if a else "no result"])
     # 5 bio SSL
     sel = read("results/E6_biossl/val_selection.json")
     a = stat("E6_biossl", "bio_ssl_gru", "macro", "roc_auc")
@@ -292,15 +322,17 @@ def status_rows() -> list:
                     f"val macro PR-AUC {txt(va, 4)} (original SSL {txt(vo, 4)}); test macro ROC-AUC {txt(a)}",
                     f"validation: {versus(va, vo, 'bio', 'next-frame SSL', 4)}; test: {versus(a, b, 'bio', 'next-frame SSL')}"])
     else:
-        out.append(["Bio-informed self-supervised pretraining", "Not done", "", "n/a", ""])
+        out.append(["Bio-informed self-supervised pretraining", "Not done",
+                    "Code written (3 pretraining variants), 1-epoch smoke run only", "n/a", "no result"])
     # 6 ODE
     a = stat("E6_ode", "ode_rnn", "macro", "roc_auc")
     b = stat("E2_gap0", "scratch_gru", "macro", "roc_auc")
     n = read("results/E6_ode/ode_rnn/seed0/metrics.json")
     out.append(["Neural ODE", _status(a[2] if a else 0, 2),
-                (f"{LABEL['ode_rnn']}, RK4 one step per frame, {n['n_params']:,} parameters" if n else ""),
+                (f"{LABEL['ode_rnn']}, RK4 one step per frame, {n['n_params']:,} parameters" if n else
+                 f"{LABEL['ode_rnn']}: code written, 1-epoch smoke run only"),
                 f"test macro ROC-AUC {txt(a)}, lift {txt(stat('E6_ode', 'ode_rnn', 'macro', 'lift'), 2)}" if a else "n/a",
-                versus(a, b, "ODE-RNN", "scratch GRU") if a else ""])
+                versus(a, b, "ODE-RNN", "scratch GRU") if a else "no result"])
     # not attempted
     out.append(["Full end-to-end CELIA integration", "Not done", "Not attempted", "n/a",
                 "future work: needs every component validated first"])
@@ -308,6 +340,12 @@ def status_rows() -> list:
                 "future work: no hardware; the edge benchmark is a laptop-CPU proxy"])
     out.append(["Official Mamba-2", "Not done", "Not attempted", "n/a",
                 "future work: needs CUDA kernels; the selective SSM above is a Mamba-style substitute"])
+    stop = Path("results/E6_stop_reason.txt")
+    if stop.exists():
+        reason = stop.read_text(encoding="utf-8").strip()
+        for r in out[:6]:
+            if r[1] != "Done":
+                r[4] = f"{r[4]}. {reason}"
     return out
 
 
@@ -342,6 +380,12 @@ def future_work_section(add) -> None:
         frames = ", ".join(f"{k}: {v}" for k, v in sorted(chk["frames_per_recording"].items()))
         add(f"\n- Same file layout, 7-column STATE files and 10-minute sampling; event frame = hours × 6 − 1. Unlike "
             f"Huh7, recordings differ in length (frames: number of files — {frames}), which the loader now allows.")
+        rates = {n: stat(e, "improved_lgbm", "tmrm", "pos_rate", "test") for n, e in
+                 [("Huh7", HUH7["improved_lgbm"]), ("A549", "E6_a549_ref")]}
+        if all(rates.values()):
+            add(f"- Positive rates differ between the test sets (TMRM: Huh7 {100 * rates['Huh7'][0]:.1f}%, A549 "
+                f"{100 * rates['A549'][0]:.1f}%), so PR-AUC and lift are comparable only between rows scored on the "
+                f"same windows; ROC-AUC is less affected.")
         add(f"- {chk['units']:,} experimental units; {w['total']:,} windows, {w['positives']:,} positives. Other "
             f"markers present only in A549 ({', '.join(x for x in chk['markers_all_a549'] if x not in MARKERS)}) "
             f"were not used.")
@@ -353,6 +397,11 @@ def future_work_section(add) -> None:
             add("- A549 split (`splits/a549_split_v1.json`): " + "; ".join(
                 f"{k} {v['units']} units, {v['windows']:,} windows, {v['positives']:,} positives"
                 for k, v in chk["split"].items()) + ".")
+        add("")
+    eps = [read(f) for f in sorted(Path("results/E6_a549_ref").glob("*_gru/seed*/metrics.json"))]
+    if eps:
+        add(f"- A549-trained GRUs, same 20-epoch cap as on Huh7: best epochs {', '.join(str(d['best_epoch']) for d in eps)}; "
+            f"runs at or near the cap may still have been improving.")
         add("")
     rc = Path("results/E6_a549_transfer/huh7_retrain_check.csv")
     if rc.exists():

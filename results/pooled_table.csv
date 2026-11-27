@@ -3,10 +3,17 @@ E2_gap0,0,clean,marker_prior,True,3,0.789 ± 0.000,0.061 ± 0.000,2.92 ± 0.00,0
 E2_gap0,0,clean,slope,False,3,0.714 ± 0.000,0.103 ± 0.000,4.94 ± 0.00,0.013 ± 0.000
 E2_gap0,0,clean,lightgbm,False,3,0.870 ± 0.000,0.146 ± 0.001,6.98 ± 0.06,0.077 ± 0.000
 E2_gap0,0,clean,scratch_gru,False,3,0.863 ± 0.010,0.146 ± 0.004,6.99 ± 0.21,0.078 ± 0.003
+E6_a549_ref,0,clean,scratch_gru,False,2,0.772 ± 0.005,0.098 ± 0.004,3.48 ± 0.15,0.037 ± 0.003
+E6_a549_transfer,0,clean,scratch_gru,False,3,0.729 ± 0.011,0.065 ± 0.005,2.34 ± 0.17,-0.065 ± 0.020
 E2_gap0,0,clean,ssl_gru,False,3,0.861 ± 0.007,0.149 ± 0.004,7.10 ± 0.19,0.080 ± 0.003
+E6_a549_ref,0,clean,ssl_gru,False,1,0.774,0.101,3.57,0.038
+E6_a549_transfer,0,clean,ssl_gru,False,3,0.730 ± 0.005,0.064 ± 0.001,2.33 ± 0.03,-0.054 ± 0.017
 E5_improve,0,clean,improved_lgbm,False,3,0.879 ± 0.001,0.149 ± 0.000,7.11 ± 0.01,0.081 ± 0.000
+E6_a549_ref,0,clean,improved_lgbm,False,3,0.798 ± 0.000,0.116 ± 0.000,4.11 ± 0.00,0.047 ± 0.000
+E6_a549_transfer,0,clean,improved_lgbm,False,3,0.748 ± 0.000,0.069 ± 0.002,2.51 ± 0.06,-0.019 ± 0.001
 E5_improve,0,clean,improved_gru,False,3,0.861 ± 0.007,0.149 ± 0.004,7.10 ± 0.19,0.080 ± 0.003
 E5_improve,0,clean,improved_ensemble,False,3,0.875 ± 0.003,0.151 ± 0.002,7.19 ± 0.11,0.077 ± 0.002
+E6_fusion,0,clean,stacked_fusion,False,3,0.880 ± 0.001,0.152 ± 0.001,7.25 ± 0.07,0.083 ± 0.001
 E2_gap3,30,clean,marker_prior,True,3,0.790 ± 0.000,0.062 ± 0.000,3.00 ± 0.00,0.034 ± 0.000
 E2_gap3,30,clean,slope,False,3,0.659 ± 0.000,0.084 ± 0.000,4.05 ± 0.00,0.008 ± 0.000
 E2_gap3,30,clean,lightgbm,False,3,0.853 ± 0.001,0.130 ± 0.001,6.26 ± 0.07,0.067 ± 0.000

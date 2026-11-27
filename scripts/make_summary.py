@@ -335,7 +335,9 @@ def main():
         "`results/<experiment>/<model>/seed<N>/metrics.json` (per run).")
     add("- `figures/per_marker_bars.png`, `gap_sweep.png`, `gap_sweep_per_marker.png`, `label_check.png`, "
         "`pipeline_diagram.png`, `dataset_stats.png`.")
-    add("- `splits/split_v1.json` (fixed unit split).")
+    add("- `splits/split_v1.json` (fixed unit split); `splits/a549_split_v1.json` (A549 units).")
+    add("- Future-work round: `results/E6_*/`, `results/E6_a549_transfer/a549_table.csv`, `figures/a549_transfer.png`, "
+        "`figures/future_work_results.png`, `figures/a549_event_alignment.png`.")
     Path("results/SUMMARY.md").write_text("\n".join(L) + "\n", encoding="utf-8")
     print("wrote results/SUMMARY.md")
 

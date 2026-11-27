@@ -1,0 +1,97 @@
+{
+ "experiment": "E6_a549_ref",
+ "model": "improved_lgbm",
+ "seed": 0,
+ "gap": 0,
+ "label_policy": "clean",
+ "censor": true,
+ "hist": 20,
+ "horizon": 3,
+ "train_cell_line": "A549",
+ "test_cell_line": "A549",
+ "split_file": "splits/a549_split_v1.json",
+ "smoke": false,
+ "best_epoch": 398,
+ "n_params": null,
+ "val": {
+  "per_marker": {
+   "lyso": {
+    "roc_auc": 0.8275618318605756,
+    "pr_auc": 0.16258625695918133,
+    "n_pos": 3247
+   },
+   "tmrm": {
+    "roc_auc": 0.7659270123803136,
+    "pr_auc": 0.10895460149654733,
+    "n_pos": 2786
+   },
+   "ros": {
+    "roc_auc": 0.7741365594902843,
+    "pr_auc": 0.06693691009746992,
+    "n_pos": 2025
+   }
+  },
+  "macro_pr_auc": 0.1128259228510662,
+  "macro_roc_auc": 0.7892084679103911,
+  "overall": {
+   "roc_auc": 0.8042175598853052,
+   "pr_auc": 0.12230629017197762
+  }
+ },
+ "test": {
+  "overall": {
+   "n_windows": 340176,
+   "n_pos": 9606,
+   "pos_rate": 0.028238323691265697,
+   "roc_auc": 0.798471983902076,
+   "pr_auc": 0.11622192522461781,
+   "pr_auc_lift": 4.115751575599583,
+   "brier_platt": 0.026162226579403904,
+   "brier_ref": 0.02744163625147058,
+   "bss_platt": 0.046622936779074586,
+   "brier_raw": 0.18348346239853522,
+   "bss_raw": -5.686316395900134
+  },
+  "per_marker": {
+   "lyso": {
+    "n_windows": 125954,
+    "n_pos": 3730,
+    "pos_rate": 0.029613986058402274,
+    "roc_auc": 0.82992170442912,
+    "pr_auc": 0.1405880868837077,
+    "pr_auc_lift": 4.747354395536332,
+    "brier_platt": 0.026983541111608587,
+    "brier_ref": 0.02874193306541041,
+    "bss_platt": 0.06117862531375695,
+    "brier_raw": 0.18014662846971027
+   },
+   "ros": {
+    "n_windows": 130381,
+    "n_pos": 2270,
+    "pos_rate": 0.017410512267891795,
+    "roc_auc": 0.7531937629664969,
+    "pr_auc": 0.0573663918799146,
+    "pr_auc_lift": 3.2949284315837644,
+    "brier_platt": 0.016778199735425107,
+    "brier_ref": 0.01720702561437035,
+    "bss_platt": 0.024921557540259154,
+    "brier_raw": 0.1264339787562643
+   },
+   "tmrm": {
+    "n_windows": 83841,
+    "n_pos": 3606,
+    "pos_rate": 0.0430099831824525,
+    "roc_auc": 0.748096020352859,
+    "pr_auc": 0.1228752285926839,
+    "pr_auc_lift": 2.856900177603775,
+    "brier_platt": 0.03952145360860786,
+    "brier_ref": 0.04140403155416004,
+    "bss_platt": 0.045468469491663055,
+    "brier_raw": 0.27721393206652745
+   }
+  },
+  "base_rate_used": 0.02739246016942707,
+  "brier_constant": 0.02744163625147058
+ },
+ "runtime_sec": 88.9
+}
